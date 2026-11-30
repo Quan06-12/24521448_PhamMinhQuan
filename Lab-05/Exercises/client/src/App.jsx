@@ -3,6 +3,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { EvidenceGrid } from './components/EvidenceGrid';
 import { ReelsFeed } from './components/ReelsFeed';
 import { ChatRoom } from './components/ChatRoom';
+import { useEvidenceMcp } from './hooks/useEvidenceMcp';
 
 const TABS = [
   { id: 'archive', label: 'Archive (Ex 0.2)' },
@@ -14,6 +15,7 @@ const FILTERS = ['', 'Himass', 'TanVuu'];
 export default function App() {
   const { activeTab, filterTag } = useAppState();
   const dispatch = useAppDispatch();
+  useEvidenceMcp(); // Ex 3.1: read-only WebMCP tool
 
   return (
     <main className="app-shell">

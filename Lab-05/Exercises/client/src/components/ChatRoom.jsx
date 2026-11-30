@@ -3,6 +3,7 @@ import { LogIn, LogOut, Send } from 'lucide-react';
 import { useAppDispatch, useAppState } from '../context/appContext';
 import { useAuth } from '../hooks/useAuth';
 import { useRealtimeRoom } from '../hooks/useRealtimeRoom';
+import { useWebMcpChatTools } from '../hooks/useWebMcpChatTools';
 import { fetchRoomMessages, postRoomMessage } from '../lib/chatApi';
 import { firebaseReady } from '../lib/firebase';
 import '../styles/Chat.css';
@@ -24,6 +25,7 @@ export function ChatRoom() {
   const inputId = useId();
 
   useRealtimeRoom(activeRoom);
+  useWebMcpChatTools(user);
 
   // Load history when the room changes; abort if the user switches again quickly.
   useEffect(() => {
