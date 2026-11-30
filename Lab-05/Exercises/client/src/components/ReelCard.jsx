@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Heart, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 
-export function ReelCard({ reel, onEndorsed }) {
+export function ReelCard({ reel, onEndorse }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -50,6 +50,8 @@ export function ReelCard({ reel, onEndorsed }) {
         muted={muted}
         loop
         playsInline
+        preload="metadata"
+        aria-label={reel.title}
       />
 
       <div className="reel-overlay">
@@ -76,7 +78,7 @@ export function ReelCard({ reel, onEndorsed }) {
             aria-label="Toggle reel playback"
             onClick={togglePlay}
           >
-            {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+            {isPlaying ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
           </button>
 
           <button
@@ -86,16 +88,16 @@ export function ReelCard({ reel, onEndorsed }) {
             aria-label="Toggle mute"
             onClick={() => setMuted((m) => !m)}
           >
-            {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+            {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
           </button>
 
           <button
             type="button"
             className="touch-btn"
-            aria-label={`Endorse ${reel.title}`}
-            onClick={() => onEndorsed(reel._id)}
+            aria-label={`Endorse ${reel.title} (${reel.endorsements} endorsements)`}
+            onClick={() => onEndorse(reel._id)}
           >
-            <Heart size={20} /> {reel.endorsements}
+            <Heart size={20} aria-hidden="true" /> {reel.endorsements}
           </button>
         </div>
       </div>
