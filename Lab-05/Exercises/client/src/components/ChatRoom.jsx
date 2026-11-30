@@ -28,8 +28,11 @@ export function ChatRoom() {
   // Load history when the room changes; abort if the user switches again quickly.
   useEffect(() => {
     const controller = new AbortController();
-    fetchRoomMessages(activeRoom, controller.signal)
-      .then((list) => dispatch({ type: 'SET_MESSAGES', payload: list }))
+        fetchRoomMessages(activeRoom, controller.signal)
+      .then((list) => {
+        dispatch({ type: 'SET_MESSAGES', payload: list });
+        setError(''); // a later success must clear a stale error banner
+      })
       .catch((err) => {
         if (err.name !== 'AbortError') setError(err.message);
       });
