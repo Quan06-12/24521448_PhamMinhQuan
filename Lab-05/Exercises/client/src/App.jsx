@@ -2,10 +2,12 @@ import { useAppDispatch, useAppState } from './context/appContext';
 import { ThemeToggle } from './components/ThemeToggle';
 import { EvidenceGrid } from './components/EvidenceGrid';
 import { ReelsFeed } from './components/ReelsFeed';
+import { ChatRoom } from './components/ChatRoom';
 
 const TABS = [
   { id: 'archive', label: 'Archive (Ex 0.2)' },
   { id: 'reels', label: 'Reels (Ex 1.1)' },
+  { id: 'chat', label: 'Chat (Ex 2)' },
 ];
 const FILTERS = ['', 'Himass', 'TanVuu'];
 
@@ -48,7 +50,9 @@ export default function App() {
         </nav>
       </header>
 
-      {activeTab === 'reels' ? <ReelsFeed /> : <EvidenceGrid />}
+      {activeTab === 'reels' && <ReelsFeed />}
+      {activeTab === 'archive' && <EvidenceGrid />}
+      {activeTab === 'chat' && <ChatRoom />}
     </main>
   );
 }
