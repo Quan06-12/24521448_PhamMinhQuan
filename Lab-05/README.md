@@ -39,8 +39,8 @@ The table below maps each exercise to its files.
 | 1.1 | 60fps reels, `IntersectionObserver`, CSS marquee | `ReelCard.jsx`, `ReelsFeed.jsx`, `styles/Reels.css` | Completed |
 | 1.2 | Express 5 + Mongoose 8 atomic `$inc` | `server/models/EvidenceReel.js`, `server/routes/reels.js` | Completed |
 | Sprint 2 | Reels wired to endorse API + stress test | `server/scripts/stress-endorse.mjs` | Completed |
-| 2.1 | Leak-free `useRealtimeRoom` + Firebase v10+ | `client/src/hooks/`, `client/src/lib/firebase.js` | Not started |
-| 2.2 | Change Streams + token-verified API | `server/changeStream.js`, `server/middleware/` | Not started |
+| 2.1 | Leak-free `useRealtimeRoom` + Firebase v10+ | `client/src/hooks/`, `client/src/lib/firebase.js` | Completed |
+| 2.2 | Change Streams + token-verified API | `server/changeStream.js`, `server/middleware/` | Completed |
 | 3.1 | WebMCP read-only tool | `client/src/hooks/useEvidenceMcp.js` | Not started |
 | 3.2 | Consent gate, `llms.txt`, React 9 refactor | `client/src/hooks/useWebMcpChatTools.js`, `client/public/llms.txt` | Not started |
 | Sprint 3 | Real-time agentic chat workspace | — | Not started |

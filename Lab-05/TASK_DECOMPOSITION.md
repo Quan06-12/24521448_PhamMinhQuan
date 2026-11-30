@@ -34,15 +34,17 @@
 - [ ] Rapid scroll: only one video playing (Network/Media panel) — screenshot.
 
 ## Exercise 2.1 – Leak-free WebSocket + Firebase v10+
-- [ ] Create Pusher app and Firebase project; fill `.env.local` / `.env`.
-- [ ] `lib/firebase.js` (modular), `useAuth` (Google popup, `onAuthStateChanged` cleanup).
-- [ ] `hooks/useRealtimeRoom.js`: deps `[roomId, dispatch]`, full teardown.
+- [x] Create Pusher app and Firebase project; fill `.env.local` / `.env` (gitignored, verified with `git check-ignore`).
+- [x] `lib/firebase.js` (modular), `useAuth` (Google popup, `onAuthStateChanged` cleanup).
+- [x] `hooks/useRealtimeRoom.js`: deps `[roomId, dispatch]`, full teardown.
+- [x] Proof: 1 open Pusher socket across 7+ messages (second StrictMode socket closed by cleanup).
 
 ## Exercise 2.2 – Change Streams + token-verified API
-- [ ] MongoDB replica set (Atlas or local `--replSet rs0`).
-- [ ] `Message` model (roomId, senderUid, senderName, role, text, timestamps).
-- [ ] `middleware/verifyFirebaseToken.js` (401), `GET/POST /api/v2/rooms/:roomId/messages`.
-- [ ] `changeStream.js`: insert → `pusher.trigger(room-…, 'new-message', …)` + error reopen.
+- [x] MongoDB Atlas M0 (replica set).
+- [x] `Message` model (roomId, senderUid, senderName, role, text, timestamps).
+- [x] `middleware/verifyFirebaseToken.js` (401), `GET/POST /api/v2/rooms/:roomId/messages`.
+- [x] `changeStream.js`: insert → `pusher.trigger(room-…, 'new-message', …)` + backoff reopen.
+- [x] Proof: message sent in window A appears in an incognito window without reload.
 
 ## Exercise 3.1 / 3.2 – WebMCP
 - [ ] `useEvidenceMcp`: read-only `searchEvidenceClips`, feature detect, unregister on unmount.

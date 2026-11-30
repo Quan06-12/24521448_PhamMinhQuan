@@ -10,8 +10,8 @@
 
 | # | Pattern (risk) | How it is proven | Last result |
 |---|---|---|---|
-| W1 | Reactive-loop WebSocket: `messages` in the effect deps (High) | grep + DevTools Network → WS: 1 socket across 20 messages | Not run yet (Ex 2.1) |
-| W2 | Firebase v8 namespaces (High) | grep | Not run yet (Ex 2.1) |
+| W1 | Reactive-loop WebSocket: `messages` in the effect deps (High) | grep + DevTools Network → WS: 1 socket across 20 messages | Pass (Ex 2.1) – 1 open Pusher socket; the StrictMode mount socket is closed by cleanup |
+| W2 | Firebase v8 namespaces (High) | grep | Pass (Ex 2.1) |
 | W3 | Mongoose callbacks / removed connect flags (High) | grep | Pass (Ex 1.2) |
 | W4 | Dead UI dependencies (Medium) | grep | Pass (Ex 1.1) |
 | W5 | Mutating agent tool without consent gate (Critical) | Reject the consent prompt → no POST in Network | Not run yet (Ex 3.2) |
@@ -48,7 +48,7 @@ spec ignores, so the check is about matching the spec, not the slide.
 | AUD-04 | Ex 1.2 | Malformed `:id` → Mongoose `CastError` → HTTP 500 | Medium | `c0b3e0c` | Fixed |
 | AUD-05 | Ex 1.1 | Fetch ignored `res.ok`; endorse had no `catch` (unhandled rejection) | Medium | `b340d84` | Fixed |
 | AUD-06 | Ex 1.2 | Seed points to `/videos/sample-N.mp4`, files never added → black reels | Medium | `b340d84` | Fixed |
-
+| AUD-07 | Ex 2.1 | Chat error banner stayed after the API came back ("Failed to fetch") | Low | `77c3b79` | Fixed |
 > Before submitting: keep only entries whose code came from an AI tool, and fill in the tool,
 > prompt and commit. If you wrote a bug yourself, move it to `COMMIT_HISTORY.md` notes instead.
 
@@ -109,6 +109,14 @@ spec ignores, so the check is about matching the spec, not the slide.
   `MEDIA_ERR_SRC_NOT_SUPPORTED` / `DEMUXER_ERROR_COULD_NOT_OPEN` and `play()` was rejected silently.
 - **Proof:** before: `video.error.code === 4`, 0.1 kB responses; after: `sample-N.mp4` → 206 Partial
   Content, `video.error === null`, `videoWidth === 720`, autoplay in view and pause off-screen.
+
+### AUD-07 – Stale error banner in ChatRoom (Low)
+- **Tool / prompt:** Claude — "Write ChatRoom.jsx for Ex 2.1"
+- **AI output:** `setError(err.message)` on a failed history load, cleared only after a successful send.
+- **Root cause:** the API was restarting when the tab mounted; the first `GET` failed and later successes never reset `error`,
+  so "Failed to fetch" stayed on screen while messages were saved correctly (verified in Atlas).
+- **Fix:** `setError('')` after a successful history load.
+- **Proof:** stop API → banner; start API → switch room or reload → banner gone, history shown.
 
 ## 3. What changed in the rules
 Each incident became a rule so the same mistake is caught next time:
