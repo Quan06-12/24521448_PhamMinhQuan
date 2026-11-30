@@ -1,7 +1,9 @@
+import { memo } from 'react';
 import { SunMoon } from 'lucide-react';
-import { useAppDispatch } from '../context/AppProvider';
+import { useAppDispatch } from '../context/appContext';
 
-export function ThemeToggle() {
+// memo + dispatch-only subscription: App re-renders on page change, ThemeToggle does not.
+export const ThemeToggle = memo(function ThemeToggle() {
   const dispatch = useAppDispatch();
 
   return (
@@ -11,7 +13,7 @@ export function ThemeToggle() {
       aria-label="Toggle dark and light theme"
       onClick={() => dispatch({ type: 'TOGGLE_THEME' })}
     >
-      <SunMoon size={20} />
+      <SunMoon size={20} aria-hidden="true" />
     </button>
   );
-}
+});

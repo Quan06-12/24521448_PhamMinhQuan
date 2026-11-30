@@ -1,33 +1,19 @@
-import { createContext, useContext, useEffect, useReducer } from 'react';
+import { useEffect, useReducer } from 'react';
 import { appReducer, initialState } from './appReducer';
+import { AppDispatchContext, AppStateContext } from './appContext';
 
-const AppStateContext = createContext(null);
-const AppDispatchContext = createContext(null);
-
+// This file exports only a component, so React Fast Refresh keeps working.
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
+  // Sync the theme to the DOM (an external system) — the only effect in the provider.
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
   }, [state.theme]);
 
   return (
     <AppStateContext.Provider value={state}>
-      <AppDispatchContext.Provider value={dispatch}>
-        {children}
-      </AppDispatchContext.Provider>
+      <AppDispatchContext.Provider value={dispatch}>{children}</AppDispatchContext.Provider>
     </AppStateContext.Provider>
   );
-}
-
-export function useAppState() {
-  const ctx = useContext(AppStateContext);
-  if (!ctx) throw new Error('useAppState must be used within AppProvider');
-  return ctx;
-}
-
-export function useAppDispatch() {
-  const ctx = useContext(AppDispatchContext);
-  if (!ctx) throw new Error('useAppDispatch must be used within AppProvider');
-  return ctx;
 }
