@@ -1,12 +1,13 @@
 {
-  "name": "server",
+  "name": "lab05-server",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Lab 05 Express 5 + Mongoose 8 API",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --watch --env-file=.env server.js",
-    "start": "node --env-file=.env server.js"
+    "start": "node --env-file=.env server.js",
+    "seed": "node --env-file=.env seed.js",
+    "stress": "node scripts/stress-endorse.mjs 50"
   },
   "keywords": [],
   "author": "",
