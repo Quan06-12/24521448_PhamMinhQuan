@@ -1,0 +1,133 @@
+.reels-feed {
+  height: calc(100dvh - 120px);
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  border-radius: 12px;
+}
+
+.reel-card {
+  position: relative;
+  height: calc(100dvh - 120px);
+  scroll-snap-align: start;
+  background: #020617;
+  overflow: hidden;
+}
+
+.reel-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reel-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: linear-gradient(transparent, rgba(2, 6, 23, 0.9));
+  color: #f8fafc;
+}
+
+.reel-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.reel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ticker-viewport {
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ticker-track {
+  display: inline-flex;
+  will-change: transform;
+  animation: marquee 12s linear infinite;
+}
+
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* ---------- Homework 1: telemetry HUD ---------- */
+.reels-column {
+  min-width: 0;
+}
+
+.result-count {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.hud-overlay-canvas {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.78);
+  color: #f8fafc;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.hud-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.hud-metrics div {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.hud-metrics dt {
+  opacity: 0.8;
+}
+
+.hud-metrics dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Dark text on light badges: all three pairs exceed 4.5:1 contrast */
+.hud-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: #0f172a;
+}
+
+.hud-badge[data-state='NOMINAL'] { background: #4ade80; }
+.hud-badge[data-state='MARGINAL'] { background: #facc15; }
+.hud-badge[data-state='DESYNC'] { background: #f87171; }
+
+/* Gap between the two ticker copies (trailing spaces collapse inside flex items) */
+.ticker-track span {
+  padding-right: 2rem;
+}
