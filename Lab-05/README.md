@@ -49,7 +49,7 @@ The table below maps each exercise to its files.
 
 | Homework | Description | Status |
 |---|---|---|
-| Homework 1 | #JusticeForHimassTanVuu Telemetry Reels — HUD, derived filtering, idempotent `$inc` (409 on E11000) | Not started |
+| Homework 1 | #JusticeForHimassTanVuu Telemetry Reels — HUD, derived filtering, idempotent `$inc` (409 on E11000) | Completed |
 | Homework 2 | Agentic WebMCP Copilot — 3 typed tools, consent gate, `llms.txt`, `robots.txt` | Not started |
 | Homework 3 | Multi-room chat — scoped Change Streams, Firebase token guard, `@container` drawer, deploy | Not started |
 
