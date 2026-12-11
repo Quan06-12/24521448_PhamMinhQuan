@@ -1,15 +1,16 @@
-import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
-// Modular firebase-admin. Credentials come from GOOGLE_APPLICATION_CREDENTIALS
-// (path to the service-account JSON, kept outside Git).
-let adminAuth = null;
-
-if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-  const app = getApps()[0] ?? initializeApp({ credential: applicationDefault() });
-  adminAuth = getAuth(app);
-} else {
-  console.warn('[firebase-admin] GOOGLE_APPLICATION_CREDENTIALS missing – protected routes return 503');
+// Local dev: GOOGLE_APPLICATION_CREDENTIALS points to the service-account JSON (gitignored).
+// Hosting (Render): FIREBASE_SERVICE_ACCOUNT_BASE64 holds the same JSON, base64-encoded, as a secret env var.
+function credential() {
+  const b64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+  if (b64) return cert(JSON.parse(Buffer.from(b64, 'base64').toString('utf8')));
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return applicationDefault();
+  return null;
 }
 
-export { adminAuth };
+const cred = credential();
+export const adminAuth = cred ? getAuth(getApps()[0] ?? initializeApp({ credential: cred })) : null;
+
+if (!adminAuth) console.warn('[firebase-admin] no credentials – protected routes return 503');
