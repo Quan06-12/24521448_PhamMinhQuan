@@ -41,9 +41,9 @@ The table below maps each exercise to its files.
 | Sprint 2 | Reels wired to endorse API + stress test | `server/scripts/stress-endorse.mjs` | Completed |
 | 2.1 | Leak-free `useRealtimeRoom` + Firebase v10+ | `client/src/hooks/`, `client/src/lib/firebase.js` | Completed |
 | 2.2 | Change Streams + token-verified API | `server/changeStream.js`, `server/middleware/` | Completed |
-| 3.1 | WebMCP read-only tool | `client/src/hooks/useEvidenceMcp.js` | Not started |
-| 3.2 | Consent gate, `llms.txt`, React 9 refactor | `client/src/hooks/useWebMcpChatTools.js`, `client/public/llms.txt` | Not started |
-| Sprint 3 | Real-time agentic chat workspace | — | Not started |
+| 3.1 | WebMCP read-only tool | `client/src/hooks/useEvidenceMcp.js`, `client/src/lib/webmcp.js` | Completed |
+| 3.2 | Consent gate, `llms.txt`, `robots.txt` | `client/src/hooks/useWebMcpChatTools.js`, `client/public/llms.txt` | Completed |
+| Sprint 3 | Real-time agentic chat workspace | `client/src/components/ChatRoom.jsx` | Completed |
 
 ## Homeworks
 
@@ -51,7 +51,9 @@ The table below maps each exercise to its files.
 |---|---|---|
 | Homework 1 | #JusticeForHimassTanVuu Telemetry Reels — HUD, derived filtering, idempotent `$inc` (409 on E11000) | Completed |
 | Homework 2 | Agentic WebMCP Copilot — 3 typed tools, consent gate, `llms.txt`, `robots.txt` | Completed |
-| Homework 3 | Multi-room chat — scoped Change Streams, Firebase token guard, `@container` drawer, deploy |Completed |
+| Homework 3 | Multi-room chat — scoped Change Streams, Firebase token guard, `@container` drawer, deployed on Render + Vercel | Completed |
+
+Homework 3 live demo: https://24521448-pham-minh-quan.vercel.app (API on Render free tier, first request after idle takes about 50 s).
 
 ## Run
 
@@ -64,10 +66,16 @@ cd Exercises/client && cp .env.example .env.local && npm install && npm run dev
 cd Exercises/server && npm run stress
 ```
 
+WebMCP in browsers without native support (dev only): the page exposes `window.__webmcp`,
+e.g. `__webmcp.list()` and `await __webmcp.call('searchEvidenceClips', { player: 'Himass' })`.
+
+Each homework has its own README with run steps (ports 5001, 5002, 5003). Run one server at a time.
+
 ## Technologies
 - React 19 + Vite, lucide-react, pusher-js, Firebase v10+ modular SDK
-- Node.js, Express 5, Mongoose 8, Pusher, firebase-admin
+- Node.js, Express 5, Mongoose 8, Pusher, firebase-admin, Zod (Homework 2)
 - W3C WebMCP (`modelContext.registerTool`)
+- Hosting (Homework 3): Render, Vercel, MongoDB Atlas
 
 ## Development Guidelines
 Follow `project-rules.md`, track progress in `TASK_DECOMPOSITION.md`, record real AI mistakes

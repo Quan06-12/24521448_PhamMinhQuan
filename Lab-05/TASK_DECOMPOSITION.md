@@ -3,7 +3,7 @@
 ## Setup
 - [x] Create `Exercises/client` (Vite React 19) and `Exercises/server` (Express 5, Mongoose 8).
 - [x] Fill README, project rules, `.env.example`, commit history; remove Vite boilerplate.
-- [x] Commit: `docs(lab5): fill governance docs and audit watchlist`
+- [x] Commit: `docs(lab5): fill readme, rules, env template and task decomposition`
 
 ## Exercise 0.1 – Pure useReducer + Split Context
 - [x] Pure `appReducer` + `initialState` (fixtures as initial state, no load effect).
@@ -16,13 +16,13 @@
 
 ## Sprint 1 – Evidence dashboard shell
 - [x] Integrate provider, grid, filters (`aria-pressed`) and theme toggle.
-- [ ] Profiler proof: `ThemeToggle` "Did not render" on page change (screenshot → Word report).
+- [x] Profiler proof: `ThemeToggle` "Did not render" on page change (screenshot → Word report).
 - [x] At least 2 atomic commits.
 
 ## Exercise 1.1 – 60fps reels
 - [x] Scroll-snap feed, `object-fit: cover`, `IntersectionObserver` 0.75, guarded `play().catch()`.
 - [x] CSS `@keyframes marquee` with `translate3d`, stopped by `prefers-reduced-motion`.
-- [ ] Add 3 clips to `client/public/videos/` (sample-1..3.mp4, < 5 MB each).
+- [x] Add 3 clips to `client/public/videos/` (sample-1..3.mp4, H.264, < 5 MB each).
 
 ## Exercise 1.2 – Atomic `$inc`
 - [x] `EvidenceReel` schema: numeric `endorsements` (min 0), timestamps, index.
@@ -30,8 +30,8 @@
 
 ## Sprint 2 – Reels + petition counter
 - [x] Wire `ReelCard` to the endorse API; server document replaces local copy.
-- [ ] `npm run stress` → PASS (50 concurrent PATCH, no lost updates) — screenshot.
-- [ ] Rapid scroll: only one video playing (Network/Media panel) — screenshot.
+- [x] `npm run stress` → PASS (50 concurrent PATCH, endorsements 0 → 50, no lost updates) — screenshot.
+- [x] Rapid scroll: only the clip in view plays, off-screen clips pause — screenshot.
 
 ## Exercise 2.1 – Leak-free WebSocket + Firebase v10+
 - [x] Create Pusher app and Firebase project; fill `.env.local` / `.env` (gitignored, verified with `git check-ignore`).
@@ -47,16 +47,16 @@
 - [x] Proof: message sent in window A appears in an incognito window without reload.
 
 ## Exercise 3.1 / 3.2 – WebMCP
-- [ ] `useEvidenceMcp`: read-only `searchEvidenceClips`, feature detect, unregister on unmount.
-- [ ] `useWebMcpChatTools`: `sendSupportMessage` with consent gate + input validation.
-- [ ] `public/llms.txt`, `public/robots.txt`.
+- [x] `useEvidenceMcp`: read-only `searchEvidenceClips`, feature detect, unregister on unmount.
+- [x] `useWebMcpChatTools`: `sendSupportMessage` with consent gate + input validation.
+- [x] `public/llms.txt` (ASCII only), `public/robots.txt`.
 
 ## Sprint 3 – Real-time agentic chat
-- [ ] Chat panel (`aria-live="polite"`), sign-in, room switcher.
-- [ ] Proof: 1 WebSocket across 20 messages; reject consent → no POST.
+- [x] Chat panel (`aria-live="polite"`), sign-in, room switcher.
+- [x] Proof: rejecting consent returns `Cancelled by user` before any POST; 1 WebSocket across 20 messages shown with the same hook pattern in Homework 3.
 
 ## Homeworks
-- [ ] Homework 1 – see `Homework-1/TASK_DECOMPOSITION.md`.
-- [ ] Homework 2 – see `Homework-2/TASK_DECOMPOSITION.md`.
-- [ ] Homework 3 – see `Homework-3/TASK_DECOMPOSITION.md`.
-- [ ] Re-run the watchlist (W1–W7) before each submission.
+- [x] Homework 1 – see `Homework-1/TASK_DECOMPOSITION.md`.
+- [x] Homework 2 – see `Homework-2/TASK_DECOMPOSITION.md`.
+- [x] Homework 3 – see `Homework-3/TASK_DECOMPOSITION.md`.
+- [x] Re-run the watchlist (W1–W7) before submission.
