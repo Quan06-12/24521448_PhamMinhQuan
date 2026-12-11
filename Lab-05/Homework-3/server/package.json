@@ -1,0 +1,26 @@
+{
+  "name": "lab05-hw3-server",
+  "version": "1.0.0",
+  "description": "Lab 05 Homework 3 – multi-room real-time chat API (Express 5, Mongoose 8, Pusher, Firebase)",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "seed": "node --env-file-if-exists=.env seed.js",
+    "messages": "node --env-file-if-exists=.env scripts/send-messages.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "firebase-admin": "^14.5.1",
+    "mongoose": "^8.24.11",
+    "pusher": "^5.3.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
