@@ -1,0 +1,192 @@
+/* Container query context (Slide 32): the layout reacts to the workspace width, not the viewport. */
+.chat-workspace-container {
+  container-type: inline-size;
+  container-name: chatWorkspace;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0.75rem;
+  gap: 0.75rem;
+}
+
+.workspace-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.workspace-header h1 {
+  margin: 0;
+  flex: 1;
+  font-size: clamp(1.1rem, 3vw, 1.6rem);
+}
+
+.workspace-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+/* Wide: the drawer is a permanent sidebar and the toggle is not needed.
+   Two-class selector: global.css loads later and its .touch-btn { display: inline-flex } would win a tie. */
+.workspace-header .drawer-toggle {
+  display: none;
+}
+
+.chat-drawer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+/* Below 600px: one column; the drawer is hidden until the toggle opens it. */
+@container chatWorkspace (max-width: 600px) {
+  .workspace-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .workspace-header .drawer-toggle {
+    display: inline-flex;
+  }
+
+  .chat-drawer {
+    display: none;
+  }
+
+  .chat-drawer[data-open='true'] {
+    display: block;
+  }
+}
+
+.drawer-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.room-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.room-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: flex-start;
+}
+
+.room-btn[aria-current='true'] {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.room-name {
+  display: block;
+  font-weight: 700;
+}
+
+.room-topic {
+  display: block;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.chat-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.room-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.5rem;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* #F8FAFC on #161F30 ≈ 15.9:1 and on #0C4A6E ≈ 9.4:1 (WCAG AA needs 4.5:1). */
+.chat-bubble {
+  max-width: min(80%, 40rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: #161f30;
+  color: #f8fafc;
+}
+
+.chat-bubble.is-mine {
+  align-self: flex-end;
+  background: #0c4a6e;
+}
+
+.chat-bubble p {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-meta {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.chat-empty {
+  opacity: 0.85;
+}
+
+.chat-end {
+  height: 1px;
+}
+
+.chat-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-form input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/* WCAG 2.2 target size: at least 44x44 px */
+.drawer-toggle,
+.chat-send-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
