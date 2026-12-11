@@ -10,12 +10,12 @@
 
 | # | Pattern (risk) | How it is proven | Last result |
 |---|---|---|---|
-| W1 | Reactive-loop WebSocket: `messages` in the effect deps (High) | grep + DevTools Network → WS: 1 socket across 20 messages | Pass (Ex 2.1) – 1 open Pusher socket; the StrictMode mount socket is closed by cleanup |
-| W2 | Firebase v8 namespaces (High) | grep | Pass (Ex 2.1) |
-| W3 | Mongoose callbacks / removed connect flags (High) | grep | Pass (Ex 1.2) |
-| W4 | Dead UI dependencies (Medium) | grep | Pass (Ex 1.1) |
-| W5 | Mutating agent tool without consent gate (Critical) | Reject the consent prompt → no POST in Network | Not run yet (Ex 3.2) |
-| W6 | *Added:* WebMCP API drift between slides and spec (Medium) | grep: tools use `inputSchema` + `annotations.readOnlyHint` | Not run yet (Ex 3.1) |
+| W1 | Reactive-loop WebSocket: `messages` in the effect deps (High) | grep + DevTools Network → WS: 1 socket across 20 messages | Pass (Ex 2.1) – 1 open Pusher socket across 7+ messages; 20-message run in Homework 3 |
+| W2 | Firebase v8 namespaces (High) | grep | Pass |
+| W3 | Mongoose callbacks / removed connect flags (High) | grep | Pass |
+| W4 | Dead UI dependencies (Medium) | grep | Pass |
+| W5 | Mutating agent tool without consent gate (Critical) | Reject the consent prompt → no POST in Network | Pass (Ex 3.2) – Cancel returns `Cancelled by user` in the console; `execute` returns before `postRoomMessage` |
+| W6 | *Added:* WebMCP API drift between slides and spec (Medium) | grep: tools use `inputSchema` + `annotations.readOnlyHint` | Pass (Ex 3.1) – 0 `parameters:`; `__webmcp.list()` shows `readOnlyHint: true` / `false` |
 | W7 | *Added:* committed secrets, −20 pts (Critical) | grep on tracked files and history | Pass |
 
 Run from `Lab-05/Exercises`; every command must print `0`:
@@ -40,6 +40,8 @@ spec ignores, so the check is about matching the spec, not the slide.
 
 ## 2. Incident log (observed)
 
+Tool for all entries: Claude.
+
 | ID | Scope | Finding | Severity | Fix commit | Status |
 |---|---|---|---|---|---|
 | AUD-01 | Sprint 1 | Split Context did not stop `ThemeToggle` re-rendering on page change | High | `098a8ba` | Fixed |
@@ -49,11 +51,10 @@ spec ignores, so the check is about matching the spec, not the slide.
 | AUD-05 | Ex 1.1 | Fetch ignored `res.ok`; endorse had no `catch` (unhandled rejection) | Medium | `b340d84` | Fixed |
 | AUD-06 | Ex 1.2 | Seed points to `/videos/sample-N.mp4`, files never added → black reels | Medium | `b340d84` | Fixed |
 | AUD-07 | Ex 2.1 | Chat error banner stayed after the API came back ("Failed to fetch") | Low | `77c3b79` | Fixed |
-> Before submitting: keep only entries whose code came from an AI tool, and fill in the tool,
-> prompt and commit. If you wrote a bug yourself, move it to `COMMIT_HISTORY.md` notes instead.
+| AUD-08 | Ex 3.2 | `llms.txt` generated with en dashes → mojibake, Vite serves `.txt` without a charset | Low | `e305c24` | Fixed |
 
 ### AUD-01 – Split Context defeated by a re-rendering parent (High)
-- **Tool / prompt:** `<Copilot | ChatGPT | Claude>` — "`<exact prompt>`"
+- **Task:** Ex 0.1 / Sprint 1 dashboard shell.
 - **AI output:** `ThemeToggle` read only `useAppDispatch()`, but was rendered inside `App`, which reads
   `useAppState()`. The AI claimed this alone makes `ThemeToggle` skip renders.
 - **Root cause:** a dispatch-only subscription stops *context-triggered* renders, but a child still
@@ -67,14 +68,14 @@ spec ignores, so the check is about matching the spec, not the slide.
   "Did not render" in every commit (screenshot in Word report).
 
 ### AUD-02 – Hooks and component in one `.jsx` file (Low)
-- **Tool / prompt:** `<tool>` — "`<prompt>`"
+- **Task:** Ex 0.1 split context.
 - **Root cause:** Vite Fast Refresh needs `.jsx` modules to export components only; the AI put
   `useAppState` / `useAppDispatch` next to `AppProvider`.
 - **Fix:** contexts + hooks moved to `context/appContext.js`; `AppProvider.jsx` exports only the provider.
 - **Proof:** `npx eslint .` → 2 errors before, 0 after.
 
 ### AUD-03 – Cargo-cult `AbortController` (Low)
-- **Tool / prompt:** `<tool>` — "`<prompt>`"
+- **Task:** Ex 0.1 initial data load.
 - **AI output:**
   ```js
   const controller = new AbortController();
@@ -87,7 +88,7 @@ spec ignores, so the check is about matching the spec, not the slide.
 - **Proof:** `grep -n "useEffect" src/App.jsx` → 0 matches; Archive still shows 14 clips.
 
 ### AUD-04 – CastError reported as a server error (Medium)
-- **Tool / prompt:** `<tool>` — "`<prompt>`"
+- **Task:** Ex 1.2 endorse route.
 - **Root cause:** `findByIdAndUpdate('abc', …)` throws `CastError` before querying; Express 5 sends it
   to the global handler, which answers 500 for a client mistake.
 - **Fix:** `requireObjectId` middleware → `400 { error: 'Invalid reel id' }`.
@@ -95,7 +96,7 @@ spec ignores, so the check is about matching the spec, not the slide.
   valid but unknown id → 404.
 
 ### AUD-05 – Happy-path-only fetch (Medium)
-- **Tool / prompt:** `<tool>` — "`<prompt>`"
+- **Task:** Ex 1.1 reels feed.
 - **Root cause:** `fetch` only rejects on network failure, so a 500 response was parsed as data;
   `handleEndorse` had no `catch`, so stopping the API produced "Uncaught (in promise)".
 - **Fix:** `if (!res.ok) throw …`, `try/catch` in both calls, loading / error / empty states with
@@ -103,7 +104,7 @@ spec ignores, so the check is about matching the spec, not the slide.
 - **Proof:** stop the server → click endorse → alert shown, Console has no uncaught error.
 
 ### AUD-06 – Seed data pointing to missing media (Medium)
-- **Tool / prompt:** `<tool>` — "`<prompt>`"
+- **Task:** Ex 1.2 seed script.
 - **Root cause:** the AI invented `videoUrl` paths without adding the files. Vite answers a missing
   static file with the SPA `index.html` fallback instead of 404, so Chrome reported
   `MEDIA_ERR_SRC_NOT_SUPPORTED` / `DEMUXER_ERROR_COULD_NOT_OPEN` and `play()` was rejected silently.
@@ -111,12 +112,21 @@ spec ignores, so the check is about matching the spec, not the slide.
   Content, `video.error === null`, `videoWidth === 720`, autoplay in view and pause off-screen.
 
 ### AUD-07 – Stale error banner in ChatRoom (Low)
-- **Tool / prompt:** Claude — "Write ChatRoom.jsx for Ex 2.1"
+- **Task:** Ex 2.1 ChatRoom (prompt: "Write ChatRoom.jsx for Ex 2.1").
 - **AI output:** `setError(err.message)` on a failed history load, cleared only after a successful send.
 - **Root cause:** the API was restarting when the tab mounted; the first `GET` failed and later successes never reset `error`,
   so "Failed to fetch" stayed on screen while messages were saved correctly (verified in Atlas).
 - **Fix:** `setError('')` after a successful history load.
 - **Proof:** stop API → banner; start API → switch room or reload → banner gone, history shown.
+
+### AUD-08 – Unicode punctuation in llms.txt (Low)
+- **Task:** Ex 3.2 `llms.txt`.
+- **AI output:** headings and bullets written with en dashes (`–`).
+- **Root cause:** Vite serves `.txt` files without `charset=utf-8`, so the browser decoded the file as
+  Windows-1252 and showed `â€“` in place of each dash. Agents reading the file get the same garbage.
+- **Fix:** ASCII-only `llms.txt` (`-` instead of `–`).
+- **Proof:** `/llms.txt` showed `â€“` before, plain text after; `Select-String -Path public\llms.txt -Pattern '[^\x00-\x7F]'`
+  prints nothing. The same mistake came back in Homework 2 (HW2-AUD-02).
 
 ## 3. What changed in the rules
 Each incident became a rule so the same mistake is caught next time:
@@ -127,6 +137,7 @@ Each incident became a rule so the same mistake is caught next time:
 | AUD-02 | §2 – contexts and hooks live in `.js` files |
 | AUD-03 | §3 – effects only for external systems |
 | AUD-04 | §5 – `isValidObjectId` → 400 / 404 / 409 |
+| AUD-08 | Workflow check – `llms.txt` must contain ASCII only before commit |
 | W6 | §7 – WebMCP uses spec names (`inputSchema`, `annotations`) |
 
 ## 4. Homework audits
