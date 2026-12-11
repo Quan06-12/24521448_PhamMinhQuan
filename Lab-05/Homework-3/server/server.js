@@ -6,7 +6,11 @@ import { ROOM_IDS } from './data/rooms.js';
 import { startRoomStreams, stopRoomStreams } from './roomStreams.js';
 
 // CLIENT_ORIGIN may list several origins: "http://localhost:5173,https://<app>.vercel.app"
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
+// Trailing slashes are stripped: browsers send Origin without one, and cors() compares exact strings.
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 const app = express();
 app.set('trust proxy', 1);
