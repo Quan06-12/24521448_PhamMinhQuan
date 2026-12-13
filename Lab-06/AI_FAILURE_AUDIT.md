@@ -11,14 +11,17 @@
 
 | # | Pattern (risk) | How it is proven | Last result |
 |---|---|---|---|
-| W1 | `gridfs-stream` / `multer-gridfs-storage` (Critical, −20) | grep | Pass (EX0: no server yet) |
+| W1 | `gridfs-stream` / `multer-gridfs-storage` (Critical, −20) | grep | Pass (EX1 server uses Cloudinary only) |
 | W2 | MCP v1 `server.tool()` / `SSEServerTransport` (High) | grep | Not applicable yet (EX2) |
 | W3 | ToolLoopAgent with `maxSteps` and no `toolApproval` (Critical) | grep + approval test | Not applicable yet (EX2) |
 | W4 | `ReactDOM.render` or Node `form-data` in the client (High) | grep | Pass |
 | W5 | Fetch mocks without `ok` / `status` (Medium) | review Vitest files | Not applicable yet (EX3) |
 | W6 | *Added:* Firebase v8 namespaces / `firebase/compat` (High) | grep | Pass |
-| W7 | *Added:* committed secrets / `.env` files (Critical, −20) | grep on tracked files and history | Pass |
+| W7 | *Added:* committed secrets / `.env` files (Critical, −20) | grep on tracked files and history | Pass (`.env`, `*service-account*.json` ignored) |
 | W8 | *Added:* zod v3 API drift (`z.string().url()`, `.datetime()`) under zod v4 (Low) | grep | Pass |
+| W9 | *Added:* storage secret in the client bundle (Critical, slide 12) | grep on `client/dist` after `npm run build` | Pass (0 matches) |
+| W10 | *Added:* Mongoose 5 legacy flags / callbacks (High) | grep | Pass |
+| W11 | *Added:* secrets printed to logs or diagnostics (Critical) | review scripts; only `message`/status printed | Pass after AUD-06 fix |
 
 Run from `Lab-06/Exercises` in Git Bash; every command must print `0`:
 
@@ -28,7 +31,11 @@ grep -rnE "ReactDOM\.render\(|from ['\"]form-data['\"]" client/src | wc -l      
 grep -rnE "firebase/compat|firebase\.(initializeApp|auth\(\))" client/src | wc -l                                  # W6
 git ls-files | grep -E "(^|/)\.env(\.local)?$|service-account" | wc -l                                              # W7
 grep -rnE "z\.string\(\)\.(url|email|datetime)\(" client/src | wc -l                                               # W8
+grep -rlE "CLOUDINARY_API_SECRET|api_secret" client/dist/assets | wc -l                                            # W9 (after build)
+grep -rnE "(useNewUrlParser|useUnifiedTopology)\s*:" server/src | wc -l                                            # W10
 ```
+
+The security checklist of Sprint 2 is re-run with `npm run verify:sprint2` (server/scripts): 15/15 PASS.
 
 ## 2. Slide / reference-code drift (not AI incidents)
 
@@ -36,7 +43,9 @@ grep -rnE "z\.string\(\)\.(url|email|datetime)\(" client/src | wc -l            
 |---|---|---|---|
 | SD-01 | 23 | Post schema uses `z.string().url()` / `.datetime()` (zod v3 style, deprecated in v4) | `z.url()`, `z.iso.datetime()`, `z.email()` |
 | SD-02 | 30 | `EvidencePostCard` puts `key={post._id}` on its own `<article>`; React ignores keys there and still warns in the parent list | `key` on the `<li>` returned by `.map()` in `PostStream` |
-| SD-03 | 24 | Upload sample uses `alert()` and ignores `res.ok` before reading JSON | Inline `role="alert"` errors; `res.ok` checked in `useSocialFeed` (and in EX1 upload) |
+| SD-03 | 24 | Upload sample uses `alert()` and ignores `res.ok` before reading JSON | Inline `role="alert"` errors; `res.ok` checked in `useSocialFeed` and `lib/api.ts` (`readJson`) |
+| SD-04 | 11, 25, 30 | "Presigned URL TTL ≤ 300 s"; R2 example binds `ContentType`. Cloudinary signatures are always valid for 1 hour from `timestamp` and cannot be shortened | Every signature is bound to `folder = lab6-evidence/<uid>`, a one-time UUID `public_id`, `overwrite: false` and one `allowed_formats`, so a replayed signature cannot add or replace files; tampering returns 401 *Invalid Signature* (verify check #6) |
+| SD-05 | 12 | `fs.unlinkSync()` cleanup after Multer disk storage | Avatar uses `memoryStorage()` + `upload_stream`, so there is no temp file to delete |
 
 ## 3. Incident log (observed)
 
@@ -48,6 +57,8 @@ Tool for all entries: Claude (chat assistant).
 | AUD-02 | EX0 commit 6 | Draft handler read `event.currentTarget` after `await` (null in React) to reset the form | Medium | `477ba2e` (fixed before commit) | Fixed |
 | AUD-03 | EX0 commit 3 | Instructions put `npm run build` and `cd <repo root>` in one block without a `cd` into the client, so the build ran in the repo root (ENOENT) and the check was skipped | Low | process fix (explicit `cd` in every later step) | Fixed |
 | AUD-04 | EX0 commit 12 | First CSS draft let the Stories strip widen the page on a 390 px screen (grid child `min-width: auto`) | Low | `8c58eab` (fixed before commit) | Fixed |
+| AUD-05 | EX1 commit 9 | Change Stream draft imported driver types from `mongodb`, which is not a direct dependency (only nested under `mongoose`) → TS2307 + implicit `any` | Low | `1321c7b` (fixed before commit) | Fixed |
+| AUD-06 | EX1 troubleshooting | Diagnostic script logged the whole Cloudinary SDK error object; its `request_options.auth` holds `api_key:api_secret`, so the secret was printed and pasted into chat | Critical | process fix + secret regenerated; script not committed | Fixed |
 
 ### AUD-01 – Wrong claim about the Vite template
 1. **Prompt:** "Scaffold the Lab 6 client with React 19 and TypeScript strict."
@@ -66,7 +77,7 @@ Tool for all entries: Claude (chat assistant).
    `reset()` never ran; the cast hid a union type instead of narrowing it.
 4. **Verified fix:** Capture `const form = event.currentTarget` before any `await`; validate with the
    schema of the current mode in separate branches (no cast). Sign-up resets and closes the dialog
-   (evidence `ex0-07-signed-in.png`).
+   (report screenshot ex0-07).
 
 ### AUD-03 – Build check run from the wrong folder
 1. **Prompt:** "Give me the check and commit commands for commit 3."
@@ -84,4 +95,32 @@ Tool for all entries: Claude (chat assistant).
 3. **Root cause:** Grid items default to `min-width: auto`, so the scroll container grew to fit its content
    instead of scrolling.
 4. **Verified fix:** `.layout > *, .layout__grid > * { min-width: 0 }`; re-checked at 390 px and 420 px
-   (evidence `ex0-13-mobile-420px-console.png`): only the strip scrolls.
+   (report screenshot ex0-13): only the strip scrolls.
+### AUD-05 – Importing types from a transitive dependency
+1. **Prompt:** "Watch new posts with a Change Stream and push them to Pusher, typed."
+2. **Faulty output:** `import type { ChangeStream, ChangeStreamInsertDocument, ResumeToken } from 'mongodb';`
+3. **Root cause:** The model assumed `mongodb` is installed at the top level. It only exists under
+   `node_modules/mongoose/node_modules`, so `tsc` could not resolve it and the `change` callback became `any`.
+4. **Verified fix:** Use Mongoose's re-export: `import type { mongo } from 'mongoose'` and
+   `mongo.ChangeStreamInsertDocument<...>`. `npm run typecheck` passes; no new dependency was added.
+
+### AUD-06 – Secret printed by a diagnostic script
+1. **Prompt:** "Write a quick script to check why Cloudinary returns 403."
+2. **Faulty output:** `catch (err) { console.log('usage failed:', err); }` – the SDK error object contains
+   `request_options.auth = "<api_key>:<api_secret>"`, which appeared in the terminal and was copied into chat.
+3. **Root cause:** The script printed a library error object without checking what it contains. Third-party
+   error objects can carry request headers and credentials.
+4. **Verified fix:** The Root API secret was regenerated in Cloudinary. Diagnostics now print only
+   `error.message` and `http_code` (see rule W11); the diagnostic script was never committed. The committed
+   `verify-sprint2.ts` prints status codes only.
+
+## 4. Operational issue (not an AI incident)
+
+### OPS-01 – Cloudinary product environment denied every action
+- **Symptom:** Signed browser upload and server-side SDK upload both returned
+  `403 … missing permissions (actions=["create"])`; `api.usage()` returned the same for `"read"`, even with
+  the Root key. Only `api.ping()` worked.
+- **Diagnosis:** Signature and cloud name were proven correct (a tampered field gives 401 *Invalid
+  Signature*, not 403), so the block came from the product environment's role-based permissions.
+- **Fix:** Switched `server/.env` to a Cloudinary product environment whose key can create assets. No code
+  change; afterwards Sprint 2 passed end to end and `verify:sprint2` returned 15/15.

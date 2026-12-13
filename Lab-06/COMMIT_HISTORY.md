@@ -23,3 +23,25 @@ Notes:
   it was actually turned on in commit 2 (see AUD-01). History was not rewritten.
 - The build check for commit 3 was first run from the repo root by mistake (AUD-03) and re-run inside
   `Exercises/client` afterwards; it passed.
+## Exercise 1 (1.1, 1.2, Sprint 2)
+
+| # | Commit | Change |
+| --- | --- | --- |
+| 1 | `6e1349c` | chore(lab6-ex1): scaffold Express 5 + TypeScript strict server with Mongoose 8 and Multer 2.5 |
+| 2 | `bb64276` | feat(lab6-ex1): validate server env with Zod and fail fast without leaking values |
+| 3 | `1137597` | feat(lab6-ex1): connect Mongoose 8 without legacy flags and add indexed Post model |
+| 4 | `945c711` | feat(lab6-ex1): add modular firebase-admin and typed Bearer token guard returning 401 |
+| 5–6 | `5bba5f7` | feat(lab6-ex1): add token-guarded Cloudinary signing route with Zod MIME and 5MB limits |
+| 7 | `9349fef` | feat(lab6-ex1): add lean posts feed and token-guarded create that only accepts own Cloudinary URLs |
+| 8 | `a39111f` | feat(lab6-ex1): add Multer 2.5 avatar upload with size limits, MIME filter and magic-byte check |
+| 9 | `1321c7b` | feat(lab6-ex1): broadcast new posts as Pusher deltas from a resumable Change Stream |
+| 10 | `dea72c1` | feat(lab6-ex1): add client media API with signed direct Cloudinary upload and XHR progress |
+| 11 | `1552968` | feat(lab6-ex1): wire evidence form to signed upload pipeline with progress, cancel and optimistic merge |
+| 12 | `6ec5944` | test(lab6-ex1): add Sprint 2 verification script for 401/400 guards, tampering and magic bytes |
+| 13 | *(this commit)* | docs(lab6): record EX1 tasks, commits, slide drift and AI audit entries |
+
+Notes:
+- The planned commit 5 (Express 5 app, CORS allowlist, error handler: `app.ts`, `middleware/errors.ts`,
+  final `server.ts`) was staged together with the signing route and landed in `5bba5f7`.
+- Commit 10 first created `api.ts` under `server/src/lib/` by mistake; it was moved to `client/src/lib/`
+  with `git mv` and the unpushed commit was amended (`dea72c1`).

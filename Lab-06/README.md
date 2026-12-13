@@ -37,9 +37,9 @@ Folders marked for EX1–EX3 are created when those exercises start.
 | 0.1 | React 19 `createRoot`, TS strict, auth hygiene, accessible `<dialog>` | `client/src/main.tsx`, `hooks/useAuth.ts`, `components/AuthDialog.tsx`, `types/auth.ts` | Completed |
 | 0.2 | Native `FormData`, stable keys, Pusher delta sync with teardown | `hooks/useSocialFeed.ts`, `components/EvidenceUploadForm.tsx`, `components/PostStream.tsx` | Completed |
 | Sprint 1 | Typed social evidence feed: Stories, upload form shell, post stream | `components/StoriesStrip.tsx`, `components/EvidencePostCard.tsx`, `App.tsx`, `styles/global.css` | Completed |
-| 1.1 | Replace GridFS with signed direct upload (Cloudinary) | – | Not started |
-| 1.2 | Express 5 signing API, Mongoose 8, Multer ≥ 2.3.0 guards | – | Not started |
-| Sprint 2 | End-to-end authenticated image upload | – | Not started |
+| 1.1 | Replace GridFS with signed direct upload (Cloudinary) | `server/src/routes/media.ts`, `server/src/lib/cloudinary.ts`, `client/src/lib/api.ts` | Completed |
+| 1.2 | Express 5 signing API, Mongoose 8, Multer ≥ 2.3.0 guards | `server/src/app.ts`, `server/src/models/Post.ts`, `server/src/middleware/*.ts`, `server/src/routes/posts.ts` | Completed |
+| Sprint 2 | End-to-end authenticated image upload | `client/src/components/EvidenceUploadForm.tsx`, `server/src/changeStream.ts`, `server/scripts/verify-sprint2.ts` | Completed |
 | 2.1 | Custom MCP server (v2 SDK) | – | Not started |
 | 2.2 | ToolLoopAgent, Playwright MCP | – | Not started |
 | 3.1 | AGENTS.md + CI gates | – | Not started |
@@ -57,20 +57,31 @@ Folders marked for EX1–EX3 are created when those exercises start.
 ## Run
 
 ```bash
-# Client (EX0)
+# Server (EX1) - Express 5 + Mongoose 8 on http://localhost:5000
+cd Exercises/server
+cp .env.example .env         # MongoDB Atlas, Firebase service account, Pusher, Cloudinary
+npm install
+npm run dev                  # connects Mongo, starts the Change Stream, then listens
+npm run typecheck            # tsc --noEmit (strict)
+npm run verify:sprint2       # 15 security checks against the running API (needs VERIFY_* in .env)
+
+# Client (EX0 + EX1 upload UI)
 cd Exercises/client
-cp .env.example .env.local   # fill in Firebase + Pusher public values
+cp .env.example .env.local   # Firebase + Pusher public values, VITE_API_BASE_URL
 npm install
 npm run dev                  # http://localhost:5173
 npm run build                # tsc -b (strict) + vite build
 ```
 
-Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).
+- Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).
+- MongoDB must be a replica set (Atlas) for Change Streams.
+- The Cloudinary API key must be allowed to create assets in its product environment (see AI_FAILURE_AUDIT, OPS-01).
 
 ## Technologies
 - React 19, TypeScript (strict), Vite, Zod v4
 - Firebase v10+ modular SDK, pusher-js
-- Planned: Express 5, Mongoose 8, Cloudinary, Multer, `@modelcontextprotocol/server` v2, AI SDK, Playwright, Vitest
+- Express 5, Mongoose 8, firebase-admin (modular), Cloudinary signed upload, Multer 2.5, Pusher, tsx
+- Planned: `@modelcontextprotocol/server` v2, AI SDK, Playwright, Vitest
 
 ## Development Guidelines
 Follow `project-rules.md`, track progress in `TASK_DECOMPOSITION.md`, record real AI mistakes in

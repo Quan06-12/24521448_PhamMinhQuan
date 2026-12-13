@@ -7,7 +7,7 @@ How each exercise is split into tasks, files, commits and checks. Updated after 
 | Part | Slides | Tasks | Commits | Status |
 |---|---|---|---|---|
 | EX0 (0.1, 0.2, Sprint 1) | 7, 8, 9, 23, 30 | 12 | 12 + docs | Completed |
-| EX1 (1.1, 1.2, Sprint 2) | 10, 11, 12, 24, 25, 30 | – | – | Not started |
+| EX1 (1.1, 1.2, Sprint 2) | 10, 11, 12, 18, 19, 24, 25, 27, 30 | 12 | 11 + docs | Completed |
 | EX2 (2.1, 2.2) | 13, 14, 26, 27 | – | – | Not started |
 | EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27 | – | – | Not started |
 
@@ -57,9 +57,61 @@ ship the Sprint 1 social evidence feed shell.
 |---|---|
 | React 19 `createRoot` + typed `PostProps` / `StoryProps` | Pass |
 | Like / Verify / Share are `<button>` with `aria-pressed` + `aria-label` | Pass |
-| Delta hook prepends new posts and dedupes by `_id` | Implemented (`mergePost`); live test in EX1 once the API emits events |
+| Delta hook prepends new posts and dedupes by `_id` | Pass – verified in EX1 (optimistic `addPost` + Pusher copy merged into one card) |
 | Zero missing-key / React warnings in Console | Pass – remaining entries are API-offline, StrictMode WS teardown and the Grammarly extension |
 
 ### Evidence
 Report screenshots ex0-01 … ex0-13 (auth dialog, validation, Firebase errors, signed-in state, Sprint 1 layout,
 stories, upload preview, mobile view with Console).
+---
+
+## EX1 — Exercises 1.1 + 1.2 + Sprint 2
+
+### Goal
+Replace the GridFS / Heroku media path with signed direct uploads to Cloudinary, rebuild the API on
+Express 5 + Mongoose 8 (TypeScript strict), guard every mutation with a Firebase ID token, and stream new
+posts to the Sprint 1 feed as Pusher deltas.
+
+### Legacy anti-patterns → fix
+
+| Legacy (slides 10–12) | Fix | File |
+|---|---|---|
+| `gridfs-stream`, `multer-gridfs-storage`, bytes through Express | Browser → Cloudinary signed direct upload; Mongo stores the CDN URL only | `server/src/routes/media.ts`, `client/src/lib/api.ts` |
+| Hard-coded `*.herokuapp.com` base URL | `VITE_API_BASE_URL` + `CLIENT_ORIGIN` allowlist from env | `client/src/lib/api.ts`, `server/src/app.ts` |
+| Mongoose 5 flags, `(err, data)` callbacks | `await mongoose.connect(uri)`; async handlers, Express 5 error forwarding | `server/src/db.ts`, `server/src/middleware/errors.ts` |
+| Unauthenticated upload/post routes | `verifyFirebaseToken` (Bearer, revocation check) → 401 | `server/src/middleware/auth.ts` |
+| Trusting client MIME type | Zod (sign) + Multer `fileFilter` + magic-byte check (avatar) → 400 | `server/src/schemas/media.ts`, `server/src/middleware/magicBytes.ts` |
+| Storage secrets near the frontend | Cloudinary secret only in `server/.env`, validated by Zod; bundle grep = 0 | `server/src/config/env.ts`, `server/src/lib/cloudinary.ts` |
+
+### Tasks
+
+| # | Task | Files | Check | Commit |
+|---|---|---|---|---|
+| 1 | Scaffold server: Express 5, Mongoose 8, Multer 2.5, TS strict, gitignore, env template | `server/package.json`, `tsconfig.json`, `.gitignore`, `.env.example` | health 200; `.env` + service account ignored | `6e1349c` |
+| 2 | Zod env contract, fail fast, print names not values | `src/config/env.ts` | invalid `.env` → exit 1 with list | `bb64276` |
+| 3 | Mongoose 8 connection + `Post` model with `{createdAt:-1}` and `{authorUid:1,createdAt:-1}` | `src/db.ts`, `src/models/Post.ts` | `[mongo] connected to "lab06"` | `1137597` |
+| 4 | Modular firebase-admin + typed Bearer guard | `src/lib/firebaseAdmin.ts`, `src/middleware/auth.ts`, `src/types/express.d.ts` | missing/forged token → 401 | `945c711` |
+| 5 | Express 5 app: CORS allowlist, 100 kB JSON, nosniff, 404 JSON, typed error handler | `src/app.ts`, `src/middleware/errors.ts`, `src/server.ts` | 404 JSON, 400 bad JSON, 413 large body | `5bba5f7` |
+| 6 | `POST /api/v2/media/sign`: Zod MIME/size, signature bound to user folder + one-time id | `src/routes/media.ts`, `src/lib/cloudinary.ts`, `src/schemas/media.ts` | 401 / 400 / 200 | `5bba5f7` |
+| 7 | `GET/POST /api/v2/posts`: lean feed, owner-only Cloudinary URL | `src/routes/posts.ts`, `src/schemas/post.ts` | foreign URL 400, own 201 | `9349fef` |
+| 8 | `POST /api/v2/media/avatar`: Multer memory, limits, MIME filter, magic bytes, `upload_stream` | `src/middleware/magicBytes.ts`, `src/routes/media.ts` | exe-as-jpg / gif / 6 MB → 400 | `a39111f` |
+| 9 | Resumable Change Stream → Pusher `posts`/`inserted` delta | `src/changeStream.ts`, `src/lib/pusher.ts` | second tab receives the post | `1321c7b` |
+| 10 | Client API: sign → XHR direct upload with progress → create post; `res.ok` + Zod on every response | `client/src/lib/api.ts` | build passes | `dea72c1` |
+| 11 | Form wired to pipeline: `<progress>`, aria-live status, cancel (AbortController), optimistic `addPost` | `client/src/components/EvidenceUploadForm.tsx`, `App.tsx`, `styles/global.css` | sign 200 → upload 200 → posts 201 (report ex1-06) | `1552968` |
+| 12 | Automated Sprint 2 checklist | `server/scripts/verify-sprint2.ts` | 15/15 PASS | `6ec5944` |
+
+### Sprint 2 verification (slide 19)
+
+| Criterion | Result |
+|---|---|
+| Authorization protection: no / forged token → 401 | Pass (verify #1, #2) |
+| Validation: wrong MIME or > 5 MB → 400 (sign and avatar) | Pass (verify #3, #4, #13, #14) |
+| Magic bytes: `.exe` renamed to `.jpg` → 400 | Pass (verify #12) |
+| Signed fields cannot be tampered with | Pass – Cloudinary 401 *Invalid Signature* (verify #6) |
+| Zero bundle leaks: no storage secret in `client/dist` | Pass (grep = 0) |
+| MongoDB stores metadata only (caption, CDN URL, uid, username, timestamps) | Pass (Atlas `lab06.posts`) |
+| Real-time: new post appears in other tabs without reload | Pass (Pusher delta, deduped by `_id`) |
+
+### Evidence
+Report screenshots ex1-01 … ex1-08 (Mongo connected, sign 200 + progress, Cloudinary errors during setup,
+end-to-end 201, two tabs, Media Library) and the `verify:sprint2` table.
