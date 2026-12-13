@@ -1,0 +1,70 @@
+# Lab 06 CI (Exercise 3.1): every push / PR touching Lab-06 must pass these gates.
+name: Lab 06 CI
+
+on:
+  push:
+    paths: ['Lab-06/**', '.github/workflows/lab6-ci.yml']
+  pull_request:
+    paths: ['Lab-06/**', '.github/workflows/lab6-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    name: Client · lint → test → build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab-06/Exercises/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Lab-06/Exercises/client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Zero bundle leaks
+        run: |
+          if grep -rlE "CLOUDINARY_API_SECRET|api_secret|PUSHER_SECRET" dist/assets; then
+            echo "Secret found in client bundle"; exit 1
+          fi
+
+  server:
+    name: Server · typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab-06/Exercises/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Lab-06/Exercises/server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+
+  mcp:
+    name: MCP audit server · typecheck → test → audit client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab-06/Exercises/mcp-audit-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Lab-06/Exercises/mcp-audit-server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Audit client sources with the MCP tools (no secrets, no WCAG smells)
+        run: npm run audit -- client/src
