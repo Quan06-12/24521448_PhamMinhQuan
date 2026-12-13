@@ -382,3 +382,20 @@ fieldset {
     animation: none !important;
   }
 }
+
+/* ---------- Upload progress (Sprint 2) ---------- */
+.upload-progress {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: var(--gap);
+}
+
+.upload-progress label {
+  font-weight: 600;
+}
+
+.upload-progress progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--accent);
+}

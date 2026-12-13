@@ -6,20 +6,26 @@ import { StoriesStrip } from './components/StoriesStrip';
 import { seedStories } from './data/stories';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
+import { publishEvidence } from './lib/api';
 import { firebaseReady } from './lib/firebase';
 import './styles/global.css';
 
-// Placeholder until EX1 adds the signed Cloudinary upload + POST /api/v2/posts.
-async function submitEvidence(input: EvidenceSubmission): Promise<void> {
-  void input;
-  throw new Error('Upload API is not connected yet (Exercise 1).');
-}
-
-// Sprint 1 shell: Stories strip + evidence upload form + post stream (slide 9).
+// Sprint 1 shell + Sprint 2 pipeline: Stories strip, signed direct upload form, live post stream.
 export default function App() {
   const { user, loading, signIn, signUp, signOut } = useAuth();
-  const { posts, status, error } = useSocialFeed();
+  const { posts, status, error, addPost } = useSocialFeed();
   const [authOpen, setAuthOpen] = useState(false);
+
+  // Sign -> direct Cloudinary upload -> POST /api/v2/posts, then show the post at once.
+  // The same post arrives again over Pusher and is dropped by the _id dedupe in mergePost.
+  async function submitEvidence(
+    input: EvidenceSubmission,
+    onProgress: (percent: number) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const post = await publishEvidence(input, onProgress, signal);
+    addPost(post);
+  }
 
   return (
     <>
