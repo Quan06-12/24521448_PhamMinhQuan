@@ -17,3 +17,14 @@ export const userFolder = (uid: string) => `${UPLOAD_ROOT}/${uid}`;
 export const SIGNATURE_TTL_SECONDS = 3600;
 
 export { cloudinary };
+
+// True only for an image delivered from OUR cloud, inside THIS user's folder, with one of
+// the allowed formats. Stops clients from saving arbitrary or someone else's URLs.
+export function isOwnedMediaUrl(url: string, uid: string): boolean {
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(
+    `^https://res\\.cloudinary\\.com/${escape(env.CLOUDINARY_CLOUD_NAME)}/image/upload/` +
+      `(?:v\\d+/)?${escape(userFolder(uid))}/[0-9a-f-]{36}\\.(?:jpg|png|webp)$`,
+  );
+  return pattern.test(url);
+}
