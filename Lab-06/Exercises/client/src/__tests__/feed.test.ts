@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFile, MAX_BYTES } from '../components/EvidenceUploadForm';
+import { checkFile, MAX_BYTES } from '../lib/uploadGuard';
 import { mergePost } from '../hooks/useSocialFeed';
 import { PostSchema, type Post } from '../types/post';
 

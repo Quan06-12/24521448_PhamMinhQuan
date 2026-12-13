@@ -1,8 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ALLOWED_TYPES, checkFile } from '../lib/uploadGuard';
 import { NewPostSchema } from '../types/post';
-
-export const MAX_BYTES = 5 * 1024 * 1024;
-export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export interface EvidenceSubmission {
   caption: string;
@@ -13,14 +11,6 @@ interface EvidenceUploadFormProps {
   signedIn: boolean;
   // Runs the signed direct-upload pipeline; reports 0-100 progress and honours the abort signal.
   onSubmit: (input: EvidenceSubmission, onProgress: (percent: number) => void, signal: AbortSignal) => Promise<void>;
-}
-
-// Client-side guard (first tier of the two-tier check; the server re-validates).
-export function checkFile(file: File | null): string | null {
-  if (!file || file.size === 0) return 'Choose an image to upload';
-  if (!(ALLOWED_TYPES as readonly string[]).includes(file.type)) return 'Only JPEG, PNG or WebP images';
-  if (file.size > MAX_BYTES) return 'Image must be 5 MB or smaller';
-  return null;
 }
 
 // Ex 0.2 + Sprint 2: native browser FormData, labelled inputs via useId, one form onSubmit,
