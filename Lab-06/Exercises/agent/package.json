@@ -1,0 +1,25 @@
+{
+  "name": "lab06-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lab 06 bounded ToolLoopAgent: MCP audit tools + approval-gated applyPatch",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "tsx --env-file=.env src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/mcp": "^2.0.115",
+    "ai": "^7.1.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "~7.0.2"
+  }
+}
