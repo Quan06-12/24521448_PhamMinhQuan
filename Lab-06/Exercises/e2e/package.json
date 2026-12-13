@@ -1,0 +1,17 @@
+{
+  "name": "lab06-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lab 06 Playwright + axe-core end-to-end checks for the Sprint 1/2 feed (EX3, Sprint 3)",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "typescript": "~7.0.2"
+  }
+}
