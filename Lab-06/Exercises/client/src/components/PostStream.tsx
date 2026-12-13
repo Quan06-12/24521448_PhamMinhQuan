@@ -21,7 +21,7 @@ export function PostStream({ posts, status, error }: PostStreamProps) {
 
       {status === 'error' && (
         <p role="alert" className="feed-note feed-note--error">
-          {error ?? 'Could not load the feed.'} Live updates still work once the API is running.
+          Could not load the feed ({error ?? 'unknown error'}). Start the API server, then reload.
         </p>
       )}
 
