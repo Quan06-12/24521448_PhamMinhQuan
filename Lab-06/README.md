@@ -16,9 +16,10 @@ Lab-06/
 │   ├── client/           # React 19 + TypeScript strict + Vite (EX0, EX1 upload UI)
 │   ├── server/           # Express 5 + Mongoose 8 + TypeScript (EX1)
 │   ├── mcp-audit-server/ # Custom MCP server v2 (EX2, Sprint 3)
-│   ├── agent/            # ToolLoopAgent + Playwright MCP (EX2.2)
-│   └── e2e/              # Playwright tests (EX3)
+│   └── agent/            # ToolLoopAgent (EX2.2)
 ├── Homework-1/  Homework-2/  Homework-3/
+├── AGENTS.md
+├── SKILLS_2026.md
 ├── .env.example
 ├── AI_FAILURE_AUDIT.md
 ├── COMMIT_HISTORY.md
@@ -40,11 +41,11 @@ Folders marked for EX1–EX3 are created when those exercises start.
 | 1.1 | Replace GridFS with signed direct upload (Cloudinary) | `server/src/routes/media.ts`, `server/src/lib/cloudinary.ts`, `client/src/lib/api.ts` | Completed |
 | 1.2 | Express 5 signing API, Mongoose 8, Multer ≥ 2.3.0 guards | `server/src/app.ts`, `server/src/models/Post.ts`, `server/src/middleware/*.ts`, `server/src/routes/posts.ts` | Completed |
 | Sprint 2 | End-to-end authenticated image upload | `client/src/components/EvidenceUploadForm.tsx`, `server/src/changeStream.ts`, `server/scripts/verify-sprint2.ts` | Completed |
-| 2.1 | Custom MCP server (v2 SDK) | – | Not started |
-| 2.2 | ToolLoopAgent, Playwright MCP | – | Not started |
-| 3.1 | AGENTS.md + CI gates | – | Not started |
-| 3.2 | 2026 web developer skills | – | Not started |
-| Sprint 3 | Web-dev audit & QA agent | – | Not started |
+| 2.1 | Custom MCP server (v2 SDK) | `mcp-audit-server/src/index.ts`, `src/audits.ts` | Completed |
+| 2.2 | ToolLoopAgent with `stopWhen` + approval-gated `applyPatch` | `agent/src/index.ts`, `agent/src/applyPatch.ts` | Completed (Playwright MCP not included) |
+| 3.1 | AGENTS.md + CI gates | `AGENTS.md`, `.github/workflows/lab6-ci.yml`, `__tests__/` | Completed |
+| 3.2 | 2026 web developer skills | `SKILLS_2026.md` | Completed |
+| Sprint 3 | Web-dev audit & QA agent | MCP tools run by the agent and by CI (`npm run audit`) | Completed |
 
 ## Homeworks
 
@@ -71,6 +72,12 @@ cp .env.example .env.local   # Firebase + Pusher public values, VITE_API_BASE_UR
 npm install
 npm run dev                  # http://localhost:5173
 npm run build                # tsc -b (strict) + vite build
+npm test                     # Vitest
+
+# MCP audit server + agent (EX2)
+cd Exercises/mcp-audit-server && npm install && npm test && npm run audit -- client/src client/dist
+cd Exercises/agent && npm install && copy .env.example .env   # GOOGLE_GENERATIVE_AI_API_KEY
+npm start                    # agent audits the client; every applyPatch asks "Approve? (y/N)"
 ```
 
 - Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).
@@ -81,7 +88,7 @@ npm run build                # tsc -b (strict) + vite build
 - React 19, TypeScript (strict), Vite, Zod v4
 - Firebase v10+ modular SDK, pusher-js
 - Express 5, Mongoose 8, firebase-admin (modular), Cloudinary signed upload, Multer 2.5, Pusher, tsx
-- Planned: `@modelcontextprotocol/server` v2, AI SDK, Playwright, Vitest
+- `@modelcontextprotocol/server` v2, AI SDK (`ToolLoopAgent`, `@ai-sdk/mcp`, Gemini), Vitest, ESLint, GitHub Actions
 
 ## Development Guidelines
 Follow `project-rules.md`, track progress in `TASK_DECOMPOSITION.md`, record real AI mistakes in

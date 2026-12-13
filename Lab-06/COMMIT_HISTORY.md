@@ -38,10 +38,24 @@ Notes:
 | 10 | `dea72c1` | feat(lab6-ex1): add client media API with signed direct Cloudinary upload and XHR progress |
 | 11 | `1552968` | feat(lab6-ex1): wire evidence form to signed upload pipeline with progress, cancel and optimistic merge |
 | 12 | `6ec5944` | test(lab6-ex1): add Sprint 2 verification script for 401/400 guards, tampering and magic bytes |
-| 13 | *(this commit)* | docs(lab6): record EX1 tasks, commits, slide drift and AI audit entries |
+| 13 | `9bcc547` | docs(lab6): record EX1 tasks, commits, slide drift and AI audit entries |
 
 Notes:
 - The planned commit 5 (Express 5 app, CORS allowlist, error handler: `app.ts`, `middleware/errors.ts`,
   final `server.ts`) was staged together with the signing route and landed in `5bba5f7`.
 - Commit 10 first created `api.ts` under `server/src/lib/` by mistake; it was moved to `client/src/lib/`
   with `git mv` and the unpushed commit was amended (`dea72c1`).
+
+## Exercise 2 (2.1, 2.2) and Exercise 3 (3.1, 3.2, Sprint 3)
+
+| # | Commit | Change |
+| --- | --- | --- |
+| 1 | `9b7aca0` | feat(lab6-ex2): add MCP v2 audit server with check_env_leaks and audit_wcag_buttons tools |
+| 2 | `c315808` | feat(lab6-ex2): add bounded ToolLoopAgent with MCP tools, stopWhen and approval-gated applyPatch |
+| 3 | `ce6400e` | test(lab6-ex3): add Vitest for delta merge, upload guard and Post schema |
+| 4 | `4be9ebc` | ci(lab6-ex3): add AGENTS.md and GitHub Actions gates for client, server and MCP server |
+| 5 | `8b93cb7` | docs(lab6-ex3): add 2026 web developer skills self-assessment |
+| 6 | *(next)* | fix(lab6-ex3): move upload guard out of the component file for react-refresh lint |
+| 7 | *(next)* | docs(lab6): record EX2/EX3 status, commits and audit entries |
+
+Note: EX2/EX3 were done close to the deadline, so they use fewer, larger commits than EX0/EX1.

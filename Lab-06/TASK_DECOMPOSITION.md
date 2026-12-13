@@ -8,8 +8,8 @@ How each exercise is split into tasks, files, commits and checks. Updated after 
 |---|---|---|---|---|
 | EX0 (0.1, 0.2, Sprint 1) | 7, 8, 9, 23, 30 | 12 | 12 + docs | Completed |
 | EX1 (1.1, 1.2, Sprint 2) | 10, 11, 12, 18, 19, 24, 25, 27, 30 | 12 | 11 + docs | Completed |
-| EX2 (2.1, 2.2) | 13, 14, 26, 27 | – | – | Not started |
-| EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27 | – | – | Not started |
+| EX2 (2.1, 2.2) | 13, 14, 26, 27 | 2 | 2 | Completed |
+| EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27 | 4 | 4 + docs | Completed |
 
 ---
 
@@ -115,3 +115,27 @@ posts to the Sprint 1 feed as Pusher deltas.
 ### Evidence
 Report screenshots ex1-01 … ex1-08 (Mongo connected, sign 200 + progress, Cloudinary errors during setup,
 end-to-end 201, two tabs, Media Library) and the `verify:sprint2` table.
+
+---
+
+## EX2 — Exercises 2.1 + 2.2
+
+| # | Task | Files | Check | Commit |
+|---|---|---|---|---|
+| 1 | MCP server on SDK v2: `McpServer.registerTool` with Zod v4 input/output schemas, read-only annotations, `serveStdio`; path-bounded scans (`resolveInside`) | `mcp-audit-server/src/index.ts`, `src/audits.ts`, `src/cli.ts` | typecheck, 3 Vitest tests, `npm run audit` = 0 findings on `client/src` and `client/dist` | `9b7aca0` |
+| 2 | Bounded agent: `ToolLoopAgent` + Gemini, MCP tools over stdio via `@ai-sdk/mcp`, `stopWhen: stepCountIs(6)`, mutating `applyPatch` with `needsApproval: true` (human y/N), patch limited to one exact match in `client/src` | `agent/src/index.ts`, `agent/src/applyPatch.ts` | typecheck; MCP client lists both tools and calls `audit_wcag_buttons` | `c315808` |
+
+Tools:
+- `check_env_leaks(dir)`: storage secret names, `VITE_*SECRET*`, private key blocks, credentialed Mongo/Cloudinary URLs.
+- `audit_wcag_buttons(dir)`: clickable `div/span/li`, self-closing buttons without `aria-label`, `img` without `alt`, `<center>`, positive `tabIndex`.
+
+## EX3 — Exercises 3.1 + 3.2 + Sprint 3
+
+| # | Task | Files | Check | Commit |
+|---|---|---|---|---|
+| 1 | Vitest: `mergePost` dedupe, `checkFile`, `PostSchema` | `client/src/__tests__/feed.test.ts` | 8/8 pass | `ce6400e` |
+| 2 | `AGENTS.md` (always / never / definition of done) + GitHub Actions: client lint → test → build → bundle-leak grep; server typecheck; MCP typecheck → test → audit | `AGENTS.md`, `.github/workflows/lab6-ci.yml` | Actions run | `4be9ebc` |
+| 3 | 2026 skills self-assessment mapped to repo evidence | `SKILLS_2026.md` | – | `8b93cb7` |
+| 4 | Fix `react-refresh/only-export-components` lint error found by the CI gate | `client/src/lib/uploadGuard.ts` | `npm run lint` clean | next |
+
+Not done (time): Playwright end-to-end tests and the Playwright MCP part of 2.2.
