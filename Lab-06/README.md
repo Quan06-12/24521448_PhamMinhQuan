@@ -1,0 +1,78 @@
+# Lab 06 – Media Social Architecture, AI Agents for Web Dev & 2026 Career Readiness
+
+**Student:** Pham Minh Quan — **Student ID:** 24521448
+
+## Overview
+Lab 06 builds on Lab 05 (split-context reducer, reels, Change Streams, WebMCP) and moves the stack to
+production standards: React 19 `createRoot` + TypeScript strict + Zod runtime schemas, signed direct media
+uploads (Cloudinary) instead of GridFS, a custom MCP server v2 with a bounded ToolLoopAgent, and CI gates
+(typecheck, ESLint, Vitest, Playwright).
+
+## Project Structure
+
+```text
+Lab-06/
+├── Exercises/            # One integrated app; each exercise extends the previous one
+│   ├── client/           # React 19 + TypeScript strict + Vite (EX0, EX1 upload UI)
+│   ├── server/           # Express 5 + Mongoose 8 + TypeScript (EX1)
+│   ├── mcp-audit-server/ # Custom MCP server v2 (EX2, Sprint 3)
+│   ├── agent/            # ToolLoopAgent + Playwright MCP (EX2.2)
+│   └── e2e/              # Playwright tests (EX3)
+├── Homework-1/  Homework-2/  Homework-3/
+├── .env.example
+├── AI_FAILURE_AUDIT.md
+├── COMMIT_HISTORY.md
+├── README.md
+├── TASK_DECOMPOSITION.md
+└── project-rules.md
+```
+
+Same reason as Lab 05 for one app: Sprint 2 uploads into the Sprint 1 feed, and Sprint 3 audits that feed.
+Folders marked for EX1–EX3 are created when those exercises start.
+
+## Exercises
+
+| Exercise | Topic | Main files | Status |
+|---|---|---|---|
+| 0.1 | React 19 `createRoot`, TS strict, auth hygiene, accessible `<dialog>` | `client/src/main.tsx`, `hooks/useAuth.ts`, `components/AuthDialog.tsx`, `types/auth.ts` | Completed |
+| 0.2 | Native `FormData`, stable keys, Pusher delta sync with teardown | `hooks/useSocialFeed.ts`, `components/EvidenceUploadForm.tsx`, `components/PostStream.tsx` | Completed |
+| Sprint 1 | Typed social evidence feed: Stories, upload form shell, post stream | `components/StoriesStrip.tsx`, `components/EvidencePostCard.tsx`, `App.tsx`, `styles/global.css` | Completed |
+| 1.1 | Replace GridFS with signed direct upload (Cloudinary) | – | Not started |
+| 1.2 | Express 5 signing API, Mongoose 8, Multer ≥ 2.3.0 guards | – | Not started |
+| Sprint 2 | End-to-end authenticated image upload | – | Not started |
+| 2.1 | Custom MCP server (v2 SDK) | – | Not started |
+| 2.2 | ToolLoopAgent, Playwright MCP | – | Not started |
+| 3.1 | AGENTS.md + CI gates | – | Not started |
+| 3.2 | 2026 web developer skills | – | Not started |
+| Sprint 3 | Web-dev audit & QA agent | – | Not started |
+
+## Homeworks
+
+| Homework | Description | Status |
+|---|---|---|
+| Homework 1 | #JusticeForHimassTanVuu Media Social Platform | Not started |
+| Homework 2 | Custom Web-Dev MCP Server & QA Agent | Not started |
+| Homework 3 | Man Dan FC Streak Tracker, CI/CD & Observability | Not started |
+
+## Run
+
+```bash
+# Client (EX0)
+cd Exercises/client
+cp .env.example .env.local   # fill in Firebase + Pusher public values
+npm install
+npm run dev                  # http://localhost:5173
+npm run build                # tsc -b (strict) + vite build
+```
+
+Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).
+
+## Technologies
+- React 19, TypeScript (strict), Vite, Zod v4
+- Firebase v10+ modular SDK, pusher-js
+- Planned: Express 5, Mongoose 8, Cloudinary, Multer, `@modelcontextprotocol/server` v2, AI SDK, Playwright, Vitest
+
+## Development Guidelines
+Follow `project-rules.md`, track progress in `TASK_DECOMPOSITION.md`, record real AI mistakes in
+`AI_FAILURE_AUDIT.md`, and list commits in `COMMIT_HISTORY.md`. Secrets go in `.env` / `.env.local`
+(never committed); see `.env.example`. Screenshots are kept in the lab report.
