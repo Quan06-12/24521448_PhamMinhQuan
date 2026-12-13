@@ -4,69 +4,71 @@ import { fileURLToPath } from 'node:url';
 import { google } from '@ai-sdk/google';
 import { createMCPClient } from '@ai-sdk/mcp';
 import { StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio';
-import { ToolLoopAgent, stepCountIs, tool, type ModelMessage } from 'ai';
-import { z } from 'zod';
-import { applyPatchToFile } from './applyPatch.js';
+import type { ModelMessage, ToolSet } from 'ai';
+import { createQaAgent, MAX_STEPS, pickBrowserTools } from './qaAgent.js';
 
-// Lab 6 Ex 2.2 / Sprint 3: bounded web-dev QA agent (slides 14 & 26).
-// - Read-only audit tools come from our MCP server over stdio (SDK v2).
-// - The only mutating tool, applyPatch, needs explicit human approval (needsApproval).
-// - The loop is capped with stopWhen: stepCountIs(MAX_STEPS) - no unbounded maxSteps loops.
+// Lab 6 Ex 2.2 / Sprint 3 runner:
+// - our audit MCP server (SDK v2, stdio) for code scans,
+// - Playwright MCP (headless, isolated, localhost only) for a live accessibility check,
+// - human approval in the terminal for every applyPatch call.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const EXERCISES = path.resolve(here, '..', '..');
-const MAX_STEPS = 6;
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+const APP_URL = process.env.APP_URL ?? 'http://localhost:5173';
+const USE_BROWSER = process.env.USE_PLAYWRIGHT_MCP !== 'false';
 
 if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
   console.error('Set GOOGLE_GENERATIVE_AI_API_KEY in agent/.env (https://aistudio.google.com/apikey)');
   process.exit(1);
 }
 
-// Windows cannot spawn the npx/tsx .cmd shims directly, so run tsx's JS entry with this Node binary.
-const tsxCli = path.join(EXERCISES, 'mcp-audit-server', 'node_modules', 'tsx', 'dist', 'cli.mjs');
-const mcp = await createMCPClient({
+// Windows cannot spawn .cmd shims (npx, tsx) directly, so run each JS entry with this Node binary.
+const audit = await createMCPClient({
   transport: new StdioMCPTransport({
     command: process.execPath,
-    args: [tsxCli, path.join(EXERCISES, 'mcp-audit-server', 'src', 'index.ts')],
+    args: [
+      path.join(EXERCISES, 'mcp-audit-server', 'node_modules', 'tsx', 'dist', 'cli.mjs'),
+      path.join(EXERCISES, 'mcp-audit-server', 'src', 'index.ts'),
+    ],
     env: { ...process.env, AUDIT_ROOT: EXERCISES } as Record<string, string>,
   }),
 });
 
-const auditTools = await mcp.tools(); // check_env_leaks, audit_wcag_buttons
+const browser = USE_BROWSER
+  ? await createMCPClient({
+      transport: new StdioMCPTransport({
+        command: process.execPath,
+        args: [
+          path.join(here, '..', 'node_modules', '@playwright', 'mcp', 'cli.js'),
+          '--headless',
+          '--isolated',
+          '--allowed-origins',
+          new URL(APP_URL).origin,
+        ],
+      }),
+    })
+  : null;
 
-const applyPatch = tool({
-  description:
-    'Replace one exact snippet in a file under client/src. Use only to fix a reported finding. A human must approve every call.',
-  inputSchema: z.object({
-    file: z.string().describe('Path relative to Lab-06/Exercises, e.g. client/src/components/X.tsx'),
-    find: z.string().min(1).describe('Exact text to replace (must occur once)'),
-    replace: z.string().describe('Replacement text'),
-    reason: z.string().describe('Which finding this fixes'),
-  }),
-  needsApproval: true,
-  execute: async ({ file, find, replace }) => applyPatchToFile(EXERCISES, file, find, replace),
-});
+const tools: ToolSet = {
+  ...(await audit.tools()),
+  ...(browser ? pickBrowserTools(await browser.tools()) : {}),
+};
+console.log(`[agent] model=${MODEL} tools: ${Object.keys(tools).join(', ')}, applyPatch (needs approval)`);
 
-const agent = new ToolLoopAgent({
-  model: google(MODEL),
-  instructions:
-    'You are a QA agent for a React 19 + Express app. Use check_env_leaks on "client/src" and "client/dist", ' +
-    'and audit_wcag_buttons on "client/src". Report every finding as file:line rule. Only call applyPatch for a ' +
-    'concrete finding, with the smallest possible exact find/replace. Finish with a short summary.',
-  tools: { ...auditTools, applyPatch },
-  stopWhen: stepCountIs(MAX_STEPS),
-});
-
+const agent = createQaAgent(google(MODEL), EXERCISES, tools);
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-const task = process.argv.slice(2).join(' ') || 'Audit the client for secret leaks and WCAG button problems.';
+const task =
+  process.argv.slice(2).join(' ') ||
+  `Audit the client for secret leaks and WCAG button problems.${browser ? ` The app is running at ${APP_URL}.` : ''}`;
 const messages: ModelMessage[] = [{ role: 'user', content: task }];
 
 try {
-  // Each round: run the bounded loop; if it paused on an approval request, ask the human, then resume.
+  // Each round runs the bounded loop; if it paused on an approval request, ask the human, then resume.
   for (let round = 1; round <= 3; round++) {
     const result = await agent.generate({ messages });
     messages.push(...result.response.messages);
-    console.log(`\n[round ${round}] steps used: ${result.steps.length}/${MAX_STEPS}`);
+    const used = result.steps.flatMap((s) => s.toolCalls.map((c) => c.toolName));
+    console.log(`\n[round ${round}] steps ${result.steps.length}/${MAX_STEPS}, tools: ${used.join(', ') || 'none'}`);
 
     const approvals = result.content.filter((part) => part.type === 'tool-approval-request');
     if (approvals.length === 0) {
@@ -90,5 +92,6 @@ try {
   }
 } finally {
   rl.close();
-  await mcp.close();
+  await audit.close();
+  await browser?.close();
 }
