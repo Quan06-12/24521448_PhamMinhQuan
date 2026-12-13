@@ -1,16 +1,21 @@
-import express from 'express';
+import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { connectDb } from './db.js';
+import { connectDb, disconnectDb } from './db.js';
 
-// Temporary entry (commit 3: connects to MongoDB before listening); replaced in commit 5.
-const app = express();
-
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
-});
-
+// Entry point: connect to MongoDB first, then accept HTTP traffic.
 await connectDb();
 
-app.listen(env.PORT, () => {
+const server = createApp().listen(env.PORT, () => {
   console.log(`Lab 06 server listening on http://localhost:${env.PORT}`);
+  console.log(`[cors] allowlist: ${env.CLIENT_ORIGIN.join(', ')}`);
 });
+
+// Graceful shutdown (Ctrl+C or host stop): stop accepting requests, then close Mongo.
+async function shutdown(signal: string) {
+  console.log(`[server] ${signal} received, shutting down`);
+  server.close();
+  await disconnectDb();
+  process.exit(0);
+}
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
