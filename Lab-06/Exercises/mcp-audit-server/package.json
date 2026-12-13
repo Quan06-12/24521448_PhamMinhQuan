@@ -1,0 +1,26 @@
+{
+  "name": "lab06-mcp-audit-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lab 06 custom MCP server (SDK v2): env-leak and WCAG button audits",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "audit": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
