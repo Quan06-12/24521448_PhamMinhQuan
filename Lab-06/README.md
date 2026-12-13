@@ -16,7 +16,8 @@ Lab-06/
 │   ├── client/           # React 19 + TypeScript strict + Vite (EX0, EX1 upload UI)
 │   ├── server/           # Express 5 + Mongoose 8 + TypeScript (EX1)
 │   ├── mcp-audit-server/ # Custom MCP server v2 (EX2, Sprint 3)
-│   └── agent/            # ToolLoopAgent (EX2.2)
+│   ├── agent/            # ToolLoopAgent + read-only Playwright MCP (EX2.2)
+│   └── e2e/              # Playwright + axe-core tests (EX3)
 ├── Homework-1/  Homework-2/  Homework-3/
 ├── AGENTS.md
 ├── SKILLS_2026.md
@@ -42,8 +43,8 @@ Folders marked for EX1–EX3 are created when those exercises start.
 | 1.2 | Express 5 signing API, Mongoose 8, Multer ≥ 2.3.0 guards | `server/src/app.ts`, `server/src/models/Post.ts`, `server/src/middleware/*.ts`, `server/src/routes/posts.ts` | Completed |
 | Sprint 2 | End-to-end authenticated image upload | `client/src/components/EvidenceUploadForm.tsx`, `server/src/changeStream.ts`, `server/scripts/verify-sprint2.ts` | Completed |
 | 2.1 | Custom MCP server (v2 SDK) | `mcp-audit-server/src/index.ts`, `src/audits.ts` | Completed |
-| 2.2 | ToolLoopAgent with `stopWhen` + approval-gated `applyPatch` | `agent/src/index.ts`, `agent/src/applyPatch.ts` | Completed (Playwright MCP not included) |
-| 3.1 | AGENTS.md + CI gates | `AGENTS.md`, `.github/workflows/lab6-ci.yml`, `__tests__/` | Completed |
+| 2.2 | ToolLoopAgent with `stopWhen`, approval-gated `applyPatch`, read-only Playwright MCP | `agent/src/qaAgent.ts`, `agent/src/index.ts`, `agent/src/applyPatch.ts` | Completed |
+| 3.1 | AGENTS.md + CI gates (5 jobs) | `AGENTS.md`, `.github/workflows/lab6-ci.yml`, `__tests__/`, `e2e/` | Completed |
 | 3.2 | 2026 web developer skills | `SKILLS_2026.md` | Completed |
 | Sprint 3 | Web-dev audit & QA agent | MCP tools run by the agent and by CI (`npm run audit`) | Completed |
 
@@ -77,7 +78,11 @@ npm test                     # Vitest
 # MCP audit server + agent (EX2)
 cd Exercises/mcp-audit-server && npm install && npm test && npm run audit -- client/src client/dist
 cd Exercises/agent && npm install && copy .env.example .env   # GOOGLE_GENERATIVE_AI_API_KEY
+npm test                     # offline safety tests (approval gate, stopWhen, tool allowlist)
 npm start                    # agent audits the client; every applyPatch asks "Approve? (y/N)"
+
+# E2E (EX3) - builds the client and runs Playwright + axe on desktop and mobile
+cd Exercises/e2e && npm ci && npx playwright install chromium && npm test
 ```
 
 - Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).
@@ -88,7 +93,8 @@ npm start                    # agent audits the client; every applyPatch asks "A
 - React 19, TypeScript (strict), Vite, Zod v4
 - Firebase v10+ modular SDK, pusher-js
 - Express 5, Mongoose 8, firebase-admin (modular), Cloudinary signed upload, Multer 2.5, Pusher, tsx
-- `@modelcontextprotocol/server` v2, AI SDK (`ToolLoopAgent`, `@ai-sdk/mcp`, Gemini), Vitest, ESLint, GitHub Actions
+- `@modelcontextprotocol/server` v2, AI SDK (`ToolLoopAgent`, `@ai-sdk/mcp`, Gemini), `@playwright/mcp`
+- Vitest, Playwright + `@axe-core/playwright`, ESLint, GitHub Actions
 
 ## Development Guidelines
 Follow `project-rules.md`, track progress in `TASK_DECOMPOSITION.md`, record real AI mistakes in

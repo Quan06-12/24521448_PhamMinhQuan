@@ -8,8 +8,8 @@ How each exercise is split into tasks, files, commits and checks. Updated after 
 |---|---|---|---|---|
 | EX0 (0.1, 0.2, Sprint 1) | 7, 8, 9, 23, 30 | 12 | 12 + docs | Completed |
 | EX1 (1.1, 1.2, Sprint 2) | 10, 11, 12, 18, 19, 24, 25, 27, 30 | 12 | 11 + docs | Completed |
-| EX2 (2.1, 2.2) | 13, 14, 26, 27 | 2 | 2 | Completed |
-| EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27 | 4 | 4 + docs | Completed |
+| EX2 (2.1, 2.2) | 13, 14, 26, 27 | 4 | 4 | Completed |
+| EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27, 39 | 7 | 7 + docs | Completed |
 
 ---
 
@@ -124,6 +124,8 @@ end-to-end 201, two tabs, Media Library) and the `verify:sprint2` table.
 |---|---|---|---|---|
 | 1 | MCP server on SDK v2: `McpServer.registerTool` with Zod v4 input/output schemas, read-only annotations, `serveStdio`; path-bounded scans (`resolveInside`) | `mcp-audit-server/src/index.ts`, `src/audits.ts`, `src/cli.ts` | typecheck, 3 Vitest tests, `npm run audit` = 0 findings on `client/src` and `client/dist` | `9b7aca0` |
 | 2 | Bounded agent: `ToolLoopAgent` + Gemini, MCP tools over stdio via `@ai-sdk/mcp`, `stopWhen: stepCountIs(6)`, mutating `applyPatch` with `needsApproval: true` (human y/N), patch limited to one exact match in `client/src` | `agent/src/index.ts`, `agent/src/applyPatch.ts` | typecheck; MCP client lists both tools and calls `audit_wcag_buttons` | `c315808` |
+| 3 | Playwright MCP (headless, isolated, `--allowed-origins` = app origin) with a 5-tool read-only allowlist; agent factory split out for testing | `agent/src/qaAgent.ts`, `agent/src/index.ts` | `browser_evaluate` / `run_code_unsafe` / `file_upload` never reach the model | `50b7d8a` |
+| 4 | Offline safety tests with `MockLanguageModelV4`: approval request pauses and file stays unchanged; loop stops at 6 steps; allowlist | `agent/src/__tests__/qaAgent.test.ts` | 3/3 pass, CI job `agent` | `50b7d8a`, `79e04a3` |
 
 Tools:
 - `check_env_leaks(dir)`: storage secret names, `VITE_*SECRET*`, private key blocks, credentialed Mongo/Cloudinary URLs.
@@ -136,6 +138,7 @@ Tools:
 | 1 | Vitest: `mergePost` dedupe, `checkFile`, `PostSchema` | `client/src/__tests__/feed.test.ts` | 8/8 pass | `ce6400e` |
 | 2 | `AGENTS.md` (always / never / definition of done) + GitHub Actions: client lint → test → build → bundle-leak grep; server typecheck; MCP typecheck → test → audit | `AGENTS.md`, `.github/workflows/lab6-ci.yml` | Actions run | `4be9ebc` |
 | 3 | 2026 skills self-assessment mapped to repo evidence | `SKILLS_2026.md` | – | `8b93cb7` |
-| 4 | Fix `react-refresh/only-export-components` lint error found by the CI gate | `client/src/lib/uploadGuard.ts` | `npm run lint` clean | next |
-
-Not done (time): Playwright end-to-end tests and the Playwright MCP part of 2.2.
+| 4 | Fix `react-refresh/only-export-components` lint error found by the CI gate | `client/src/lib/uploadGuard.ts` | `npm run lint` clean | `4237d18` |
+| 5 | Playwright + axe-core e2e on desktop and Pixel 7 against the production build, API and CDN mocked: post card + `aria-pressed`, no serious WCAG 2.2 AA issues (page and open dialog), skip link first Tab stop, stories `aria-live`, dialog labels/`aria-invalid`/Escape, upload locked when signed out | `e2e/playwright.config.ts`, `e2e/tests/feed.spec.ts` | 12/12 pass (report ex3-01) | `d4ecaa7` |
+| 6 | CI jobs `e2e` (installs Chromium, uploads report on failure) and `agent` | `.github/workflows/lab6-ci.yml` | 5 jobs green | `33e58db`, `79e04a3` |
+| 7 | Bundle split: Firebase / React / vendor chunks; app chunk ~16 kB, no chunk over 500 kB | `client/vite.config.ts` | build without size warning, e2e still 12/12 | next |

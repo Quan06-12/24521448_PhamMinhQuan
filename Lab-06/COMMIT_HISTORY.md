@@ -55,7 +55,13 @@ Notes:
 | 3 | `ce6400e` | test(lab6-ex3): add Vitest for delta merge, upload guard and Post schema |
 | 4 | `4be9ebc` | ci(lab6-ex3): add AGENTS.md and GitHub Actions gates for client, server and MCP server |
 | 5 | `8b93cb7` | docs(lab6-ex3): add 2026 web developer skills self-assessment |
-| 6 | *(next)* | fix(lab6-ex3): move upload guard out of the component file for react-refresh lint |
-| 7 | *(next)* | docs(lab6): record EX2/EX3 status, commits and audit entries |
+| 6 | `4237d18` | fix(lab6-ex3): move upload guard out of the component file for react-refresh lint |
+| 7 | `38b41e4` | docs(lab6): record EX2/EX3 status, commits and audit entries |
+| 8 | `d4ecaa7` | test(lab6-ex3): add Playwright + axe-core e2e suite for feed, dialog and keyboard flow |
+| 9 | `33e58db` | ci(lab6-ex3): run Playwright + axe e2e job on desktop and mobile in GitHub Actions |
+| 10 | `50b7d8a` | feat(lab6-ex2): add read-only Playwright MCP tools and offline tests for approval gate and stopWhen |
+| 11 | `79e04a3` | ci(lab6-ex2): run agent typecheck and safety tests in GitHub Actions |
+| 12 | *(next)* | perf(lab6-ex3): split Firebase, React and vendor code into cached chunks |
+| 13 | *(next)* | docs(lab6): final EX2/EX3 docs |
 
-Note: EX2/EX3 were done close to the deadline, so they use fewer, larger commits than EX0/EX1.
+Note: the first five EX2/EX3 commits were made close to the deadline and are larger than the EX0/EX1 ones.

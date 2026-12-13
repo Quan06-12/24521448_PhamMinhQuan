@@ -13,9 +13,9 @@
 |---|---|---|---|
 | W1 | `gridfs-stream` / `multer-gridfs-storage` (Critical, −20) | grep | Pass (EX1 server uses Cloudinary only) |
 | W2 | MCP v1 `server.tool()` / `SSEServerTransport` (High) | grep | Pass (`registerTool` + `serveStdio`) |
-| W3 | ToolLoopAgent with `maxSteps` and no `toolApproval` (Critical) | grep + approval test | Pass (`stopWhen: stepCountIs(6)`, `needsApproval: true`) |
+| W3 | ToolLoopAgent with `maxSteps` and no `toolApproval` (Critical) | grep + approval test | Pass (`stopWhen: stepCountIs(6)`, `needsApproval: true`, proven by `agent` tests with a mock model) |
 | W4 | `ReactDOM.render` or Node `form-data` in the client (High) | grep | Pass |
-| W5 | Fetch mocks without `ok` / `status` (Medium) | review Vitest files | Pass (tests cover pure functions, no fetch mocks) |
+| W5 | Fetch mocks without `ok` / `status` (Medium) | review tests | Pass (Vitest covers pure functions; Playwright `route.fulfill` always sets `status`) |
 | W6 | *Added:* Firebase v8 namespaces / `firebase/compat` (High) | grep | Pass |
 | W7 | *Added:* committed secrets / `.env` files (Critical, −20) | grep on tracked files and history | Pass (`.env`, `*service-account*.json` ignored) |
 | W8 | *Added:* zod v3 API drift (`z.string().url()`, `.datetime()`) under zod v4 (Low) | grep | Pass |
@@ -59,6 +59,7 @@ Tool for all entries: Claude (chat assistant).
 | AUD-04 | EX0 commit 12 | First CSS draft let the Stories strip widen the page on a 390 px screen (grid child `min-width: auto`) | Low | `8c58eab` (fixed before commit) | Fixed |
 | AUD-05 | EX1 commit 9 | Change Stream draft imported driver types from `mongodb`, which is not a direct dependency (only nested under `mongoose`) → TS2307 + implicit `any` | Low | `1321c7b` (fixed before commit) | Fixed |
 | AUD-07 | EX3 commit 1 | Upload guard (`checkFile`, `MAX_BYTES`) left exported from a component file → `react-refresh/only-export-components` lint errors | Low | moved to `client/src/lib/uploadGuard.ts` | Fixed |
+| AUD-08 | EX3 e2e | First Playwright config used the Vite dev server with 8 workers; Vite's first-run dependency optimisation reloaded pages mid-test → heading not found, click never stable, page crash (6/12 failed on Windows) | Medium | e2e served from `build` + `vite preview`, `workers: 2`, CDN mocked (`d4ecaa7`) | Fixed |
 | AUD-06 | EX1 troubleshooting | Diagnostic script logged the whole Cloudinary SDK error object; its `request_options.auth` holds `api_key:api_secret`, so the secret was printed and pasted into chat | Critical | process fix + secret regenerated; script not committed | Fixed |
 
 ### AUD-01 – Wrong claim about the Vite template
