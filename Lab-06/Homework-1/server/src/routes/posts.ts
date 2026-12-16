@@ -44,7 +44,7 @@ postsRouter.post('/:id/verify', verifyFirebaseToken, async (req, res) => {
   if (existing.authorUid === uid) throw new HttpError(403, 'You cannot verify your own evidence');
 
   const update = verified ? { $addToSet: { verifiedBy: uid } } : { $pull: { verifiedBy: uid } };
-  const post = await Post.findByIdAndUpdate(id, update, { new: true }).lean();
+  const post = await Post.findByIdAndUpdate(id, update, { returnDocument: 'after' }).lean();
   if (!post) throw new HttpError(404, 'Post not found');
 
   // Other tabs get the new count from the Change Stream ("verified" delta).
