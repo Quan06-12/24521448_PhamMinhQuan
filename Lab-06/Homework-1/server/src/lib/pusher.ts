@@ -10,6 +10,10 @@ export const pusher = new Pusher({
   useTLS: true,
 });
 
-// Channel + event names shared with the client hook useSocialFeed.
-export const POSTS_CHANNEL = 'posts';
+// Channel + event names shared with the client hooks (hw1- prefix: the EX app on the same
+// Pusher app keeps its own "posts" channel, so the two apps never see each other's events).
+export const POSTS_CHANNEL = 'hw1-posts';
 export const POST_INSERTED = 'inserted';
+export const POST_VERIFIED = 'verified';
+export const STORIES_CHANNEL = 'hw1-stories';
+export const STORY_INSERTED = 'inserted';

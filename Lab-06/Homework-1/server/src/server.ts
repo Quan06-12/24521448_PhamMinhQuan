@@ -1,22 +1,22 @@
 import { createApp } from './app.js';
-import { startPostStream, stopPostStream } from './changeStream.js';
+import { startChangeStreams, stopChangeStreams } from './changeStream.js';
 import { env } from './config/env.js';
 import { connectDb, disconnectDb } from './db.js';
 
-// Entry point: connect to MongoDB first, start the Change Stream, then accept HTTP traffic.
+// Entry point: connect to MongoDB first, start the Change Streams, then accept HTTP traffic.
 await connectDb();
-startPostStream();
+startChangeStreams();
 
 const server = createApp().listen(env.PORT, () => {
-  console.log(`Lab 06 server listening on http://localhost:${env.PORT}`);
+  console.log(`Lab 06 HW1 server listening on http://localhost:${env.PORT}`);
   console.log(`[cors] allowlist: ${env.CLIENT_ORIGIN.join(', ')}`);
 });
 
-// Graceful shutdown (Ctrl+C or host stop): stop accepting requests, close the stream, then Mongo.
+// Graceful shutdown (Ctrl+C or host stop): stop accepting requests, close the streams, then Mongo.
 async function shutdown(signal: string) {
   console.log(`[server] ${signal} received, shutting down`);
   server.close();
-  await stopPostStream();
+  await stopChangeStreams();
   await disconnectDb();
   process.exit(0);
 }
