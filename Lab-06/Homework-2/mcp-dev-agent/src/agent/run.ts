@@ -8,7 +8,8 @@ import { createDevAgent, MAX_STEPS } from './devAgent.js';
 import { connectDevServer } from './mcpClient.js';
 
 // HW2 runner: our MCP server over stdio + Gemini + a human approval prompt for every patch.
-const MODEL = process.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash';
+// gemini-2.5-flash returns 404 "no longer available to new users" for new API keys (Dec 2026).
+const MODEL = process.env['GEMINI_MODEL'] || 'gemini-3.5-flash-lite';
 const APP_URL = process.env['APP_URL'] ?? 'http://127.0.0.1:5180/';
 
 if (!process.env['GOOGLE_GENERATIVE_AI_API_KEY']) {
@@ -73,6 +74,11 @@ try {
     messages.push({ role: 'tool', content: responses });
   }
   if (used >= MAX_STEPS) console.log(`\n[agent] stopped: step budget of ${MAX_STEPS} reached`);
+} catch (err) {
+  // Never dump SDK error objects (they carry request bodies and headers): status + message only.
+  const status = (err as { statusCode?: unknown }).statusCode;
+  console.error(`[agent] failed${typeof status === 'number' ? ` (HTTP ${status})` : ''}: ${err instanceof Error ? err.message : String(err)}`);
+  process.exitCode = 1;
 } finally {
   rl.close();
   await client.close();
