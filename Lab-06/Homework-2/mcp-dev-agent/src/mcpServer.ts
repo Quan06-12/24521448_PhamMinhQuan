@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import type { DevAgentConfig } from './config.js';
 import { registerAuditWcagRoute } from './tools/auditWcagRoute.js';
+import { registerProposeA11yPatch } from './tools/proposeA11yPatch.js';
 import { registerScanEnvSecrets } from './tools/scanEnvSecrets.js';
 
 // Builds the MCP server without connecting a transport, so tests can create it with their own config.
@@ -10,5 +11,6 @@ export function createDevServer(config: DevAgentConfig) {
   const server = new McpServer({ name: 'lab6-hw2-dev-agent', version: '1.0.0' });
   registerScanEnvSecrets(server, config);
   registerAuditWcagRoute(server, config);
+  registerProposeA11yPatch(server, config);
   return server;
 }
