@@ -42,13 +42,3 @@ export const VerifiedDeltaSchema = z.object({
 });
 
 export type VerifiedDelta = z.infer<typeof VerifiedDeltaSchema>;
-
-// Seed story items for the old Sprint 1 strip (removed when the server-backed carousel lands).
-export const StorySchema = z.object({
-  id: z.string().min(1),
-  player: z.string().min(1),
-  label: z.string().min(1),
-  seen: z.boolean(),
-});
-
-export type Story = z.infer<typeof StorySchema>;

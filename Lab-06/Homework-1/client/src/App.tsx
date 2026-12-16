@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
 import { EvidenceUploadForm, type EvidenceSubmission } from './components/EvidenceUploadForm';
 import { PostStream } from './components/PostStream';
-import { StoriesStrip } from './components/StoriesStrip';
-import { seedStories } from './data/stories';
+import { StoriesCarousel } from './components/StoriesCarousel';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
+import { useStories } from './hooks/useStories';
 import { publishEvidence } from './lib/api';
 import { firebaseReady } from './lib/firebase';
 import './styles/global.css';
 
-// Sprint 1 shell + Sprint 2 pipeline: Stories strip, signed direct upload form, live post stream.
+// HW1: incident Stories carousel, signed direct upload form, live evidence feed.
 export default function App() {
   const { user, loading, signIn, signUp, signOut } = useAuth();
-  const { posts, status, error, addPost } = useSocialFeed();
+  const { posts, status, error, addPost } = useSocialFeed(user?.uid ?? null);
+  const stories = useStories();
   const [authOpen, setAuthOpen] = useState(false);
 
   // Sign -> direct Cloudinary upload -> POST /api/v2/posts, then show the post at once.
@@ -69,7 +70,7 @@ export default function App() {
           </p>
         )}
 
-        <StoriesStrip stories={seedStories} />
+        <StoriesCarousel stories={stories.stories} status={stories.status} now={stories.now} />
 
         <div className="layout__grid">
           <aside className="layout__side">
