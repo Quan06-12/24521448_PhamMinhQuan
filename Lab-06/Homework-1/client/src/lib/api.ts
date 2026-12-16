@@ -1,13 +1,17 @@
 import { z } from 'zod';
-import { PostSchema, type Post } from '../types/post';
+import { PostListSchema, PostSchema, VerifyResultSchema, type Post, type VerifyResult } from '../types/post';
+import { IncidentStoryListSchema, IncidentStorySchema, type IncidentStory } from '../types/story';
 import { auth } from './firebase';
 
-const API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5001';
+export const API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5001';
+
+export type MediaPurpose = 'post' | 'story';
 
 // ---------- Response contracts (every network response is parsed, never trusted) ----------
 const SignResponseSchema = z.object({
   uploadUrl: z.url(),
   fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+  ttl: z.number().int().positive(),
   expiresAt: z.iso.datetime(),
 });
 export type SignResponse = z.infer<typeof SignResponseSchema>;
@@ -40,12 +44,40 @@ async function readJson<T>(res: Response, schema: z.ZodType<T>): Promise<T> {
   return parsed.data;
 }
 
+async function postJson<T>(path: string, body: unknown, schema: z.ZodType<T>, forceRefresh = false): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await bearer(forceRefresh)}` },
+    body: JSON.stringify(body),
+  });
+  return readJson(res, schema);
+}
+
+// ---------- Reads ----------
+// GET /api/v2/posts. Signed in -> sends the token so each post carries verifiedByMe.
+export async function fetchFeed(signal: AbortSignal): Promise<Post[]> {
+  const user = auth?.currentUser;
+  const headers: Record<string, string> = user ? { Authorization: `Bearer ${await user.getIdToken()}` } : {};
+  const res = await fetch(`${API}/api/v2/posts`, { headers, signal });
+  return readJson(res, PostListSchema);
+}
+
+// GET /api/v2/stories (public): only stories that have not expired.
+export async function fetchStories(signal: AbortSignal): Promise<IncidentStory[]> {
+  const res = await fetch(`${API}/api/v2/stories`, { signal });
+  return readJson(res, IncidentStoryListSchema);
+}
+
 // ---------- Step 1: ask our API for a signature (401 / 400 come back as errors) ----------
-export async function requestSignature(file: File, signal?: AbortSignal): Promise<SignResponse> {
+export async function requestSignature(
+  file: File,
+  purpose: MediaPurpose,
+  signal?: AbortSignal,
+): Promise<SignResponse> {
   const res = await fetch(`${API}/api/v2/media/sign`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await bearer()}` },
-    body: JSON.stringify({ mimeType: file.type, size: file.size }),
+    body: JSON.stringify({ mimeType: file.type, size: file.size, purpose }),
     ...(signal ? { signal } : {}),
   });
   return readJson(res, SignResponseSchema);
@@ -92,23 +124,37 @@ export function uploadToCloudinary(
   });
 }
 
-// ---------- Step 3: save only the CDN URL + caption in MongoDB ----------
-export async function createPost(input: { caption: string; mediaUrl: string }): Promise<Post> {
-  const res = await fetch(`${API}/api/v2/posts`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await bearer(true)}` },
-    body: JSON.stringify(input),
-  });
-  return readJson(res, PostSchema);
+// ---------- Step 3: save only the CDN URL + text in MongoDB ----------
+export function createPost(input: { caption: string; mediaUrl: string }): Promise<Post> {
+  return postJson('/api/v2/posts', input, PostSchema, true);
 }
 
-// Full pipeline used by the evidence form: sign -> direct upload -> persist metadata.
+export function createStory(input: { label: string; mediaUrl: string }): Promise<IncidentStory> {
+  return postJson('/api/v2/stories', input, IncidentStorySchema, true);
+}
+
+// Full pipelines used by the upload form: sign -> direct upload -> persist metadata.
 export async function publishEvidence(
   input: { caption: string; file: File },
   onProgress: (percent: number) => void,
   signal?: AbortSignal,
 ): Promise<Post> {
-  const sign = await requestSignature(input.file, signal);
+  const sign = await requestSignature(input.file, 'post', signal);
   const mediaUrl = await uploadToCloudinary(sign, input.file, onProgress, signal);
   return createPost({ caption: input.caption, mediaUrl });
+}
+
+export async function publishStory(
+  input: { label: string; file: File },
+  onProgress: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<IncidentStory> {
+  const sign = await requestSignature(input.file, 'story', signal);
+  const mediaUrl = await uploadToCloudinary(sign, input.file, onProgress, signal);
+  return createStory({ label: input.label, mediaUrl });
+}
+
+// ---------- Verify Evidence (idempotent: sends the desired state, not a toggle) ----------
+export function setVerified(postId: string, verified: boolean): Promise<VerifyResult> {
+  return postJson(`/api/v2/posts/${encodeURIComponent(postId)}/verify`, { verified }, VerifyResultSchema);
 }

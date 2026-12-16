@@ -8,8 +8,10 @@ const post = (id: string): Post => ({
   authorUid: 'uid-1',
   username: 'ABCD',
   caption: 'evidence',
-  mediaUrl: 'https://res.cloudinary.com/demo/image/upload/v1/lab6-evidence/uid-1/a.png',
+  mediaUrl: 'https://res.cloudinary.com/demo/image/upload/v1/lab6-hw1/uid-1/posts/a.png',
   createdAt: '2026-12-13T14:51:00.000Z',
+  verifyCount: 0,
+  verifiedByMe: false,
 });
 
 describe('mergePost (Pusher delta merge, Ex 0.2)', () => {
