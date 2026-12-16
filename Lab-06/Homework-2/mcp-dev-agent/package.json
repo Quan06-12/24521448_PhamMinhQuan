@@ -1,0 +1,37 @@
+{
+  "name": "lab06-hw2-mcp-dev-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lab 06 Homework 2: custom web-dev MCP server (3 tools) + bounded self-healing QA agent",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "server": "tsx src/server.ts",
+    "scan": "tsx scripts/scan.ts",
+    "audit:route": "tsx scripts/audit-route.ts",
+    "sandbox": "tsx scripts/sandbox.ts",
+    "serve": "tsx scripts/serve.ts",
+    "agent": "tsx --env-file=.env src/agent/run.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.141",
+    "@ai-sdk/mcp": "^2.0.116",
+    "@axe-core/playwright": "^4.14.1",
+    "@babel/parser": "^7.29.20",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "ai": "^7.1.7",
+    "diff": "^9.0.0",
+    "playwright": "^1.66.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

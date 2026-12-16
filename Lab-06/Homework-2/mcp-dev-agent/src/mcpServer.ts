@@ -1,0 +1,12 @@
+import { McpServer } from '@modelcontextprotocol/server';
+import type { DevAgentConfig } from './config.js';
+import { registerScanEnvSecrets } from './tools/scanEnvSecrets.js';
+
+// Builds the MCP server without connecting a transport, so tests can create it with their own config.
+// Three typed tools (slides 20 & 31): two read-only, one mutating that the agent may only run after
+// explicit human approval (toolApproval: 'user-approval' on the client side).
+export function createDevServer(config: DevAgentConfig) {
+  const server = new McpServer({ name: 'lab6-hw2-dev-agent', version: '1.0.0' });
+  registerScanEnvSecrets(server, config);
+  return server;
+}
