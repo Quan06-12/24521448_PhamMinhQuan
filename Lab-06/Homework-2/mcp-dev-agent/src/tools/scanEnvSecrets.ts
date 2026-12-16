@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -12,7 +13,8 @@ import { fail, ok } from '../lib/toolResult.js';
 
 const run = promisify(execFile);
 
-export type Severity = 'critical' | 'high' | 'medium';
+// info = a key a human reviewed and allow-listed (e.g. a Firebase web API key, public by design).
+export type Severity = 'critical' | 'high' | 'medium' | 'info';
 
 export interface SecretFinding {
   file: string;
@@ -20,6 +22,29 @@ export interface SecretFinding {
   rule: string;
   severity: Severity;
   detail: string; // always masked: never contains the secret itself
+  fingerprint?: string; // first 12 hex chars of SHA-256(value): lets a human allow-list a key without storing it
+}
+
+export interface AllowlistEntry {
+  fingerprint: string;
+  reason: string;
+}
+
+// Irreversible short id for a secret value, safe to print and to commit in secret-allowlist.json.
+export function fingerprintOf(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 12);
+}
+
+function keyFinding(file: string, line: number, hit: { rule: string; value: string }): SecretFinding {
+  const fingerprint = fingerprintOf(hit.value);
+  return {
+    file,
+    line,
+    rule: `hardcoded-${hit.rule}`,
+    severity: 'critical',
+    detail: `${maskSecret(hit.value)} [fp:${fingerprint}]`,
+    fingerprint,
+  };
 }
 
 // Well-known credential shapes (provider prefixes + fixed lengths), matched inside string literals.
@@ -105,7 +130,7 @@ export function scanSourceAst(source: string, file: string): SecretFinding[] {
     if (node.type === 'TemplateElement') text = String((node['value'] as { raw?: string } | undefined)?.raw ?? '');
     if (text) {
       const hit = matchKey(text);
-      if (hit) findings.push({ file, line, rule: `hardcoded-${hit.rule}`, severity: 'critical', detail: maskSecret(hit.value) });
+      if (hit) findings.push(keyFinding(file, line, hit));
     }
     const envName = viteEnvName(node);
     if (envName && envName.startsWith('VITE_') && SECRET_NAME.test(envName)) {
@@ -126,7 +151,7 @@ export function scanText(source: string, file: string): SecretFinding[] {
   const findings: SecretFinding[] = [];
   source.split(/\r?\n/).forEach((text, i) => {
     const hit = matchKey(text);
-    if (hit) findings.push({ file, line: i + 1, rule: `hardcoded-${hit.rule}`, severity: 'critical', detail: maskSecret(hit.value) });
+    if (hit) findings.push(keyFinding(file, i + 1, hit));
   });
   return findings;
 }
@@ -183,8 +208,18 @@ export interface ScanResult {
   findings: SecretFinding[];
 }
 
+// A reviewed, intentionally public key (listed by fingerprint with a reason) stays visible as info
+// instead of failing the scan; anything not on the list keeps its severity.
+export function applyAllowlist(findings: SecretFinding[], allowlist: AllowlistEntry[]): SecretFinding[] {
+  const reasons = new Map(allowlist.map((e) => [e.fingerprint, e.reason]));
+  return findings.map((f) => {
+    const reason = f.fingerprint ? reasons.get(f.fingerprint) : undefined;
+    return reason ? { ...f, severity: 'info' as const, detail: `${f.detail}; allow-listed: ${reason}` } : f;
+  });
+}
+
 // Tool 1 core: read-only, bounded to `root`. Values are masked before they leave this function.
-export async function scanEnvSecrets(root: string, dir: string): Promise<ScanResult> {
+export async function scanEnvSecrets(root: string, dir: string, allowlist: AllowlistEntry[] = []): Promise<ScanResult> {
   const start = resolveInside(root, dir);
   const findings: SecretFinding[] = [];
   let filesScanned = 0;
@@ -202,7 +237,8 @@ export async function scanEnvSecrets(root: string, dir: string): Promise<ScanRes
     findings.push(...(hits.length > 0 ? await downgradeIfLocalOnly(absolute, file, hits) : []));
   }
 
-  return { root: toPosix(root), dir, filesScanned, count: findings.length, findings };
+  const reviewed = applyAllowlist(findings, allowlist);
+  return { root: toPosix(root), dir, filesScanned, count: reviewed.length, findings: reviewed };
 }
 
 // MCP registration (Tool 1). readOnlyHint: the agent may call it without asking the human.
@@ -227,8 +263,9 @@ export function registerScanEnvSecrets(server: McpServer, config: DevAgentConfig
             file: z.string(),
             line: z.number(),
             rule: z.string(),
-            severity: z.enum(['critical', 'high', 'medium']),
+            severity: z.enum(['critical', 'high', 'medium', 'info']),
             detail: z.string(),
+            fingerprint: z.string().optional(),
           }),
         ),
       }),
@@ -236,7 +273,7 @@ export function registerScanEnvSecrets(server: McpServer, config: DevAgentConfig
     },
     async ({ dir }) => {
       try {
-        const result = await scanEnvSecrets(config.scanRoot, dir);
+        const result = await scanEnvSecrets(config.scanRoot, dir, config.allowlist);
         return ok(`${result.count} finding(s) in ${result.filesScanned} file(s) under ${dir}`, { ...result });
       } catch (err) {
         return fail(err);
