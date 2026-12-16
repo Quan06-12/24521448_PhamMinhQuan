@@ -1,0 +1,70 @@
+# Lab 06 Homework 3 CI (slide 21/32): Man Dan FC streak tracker.
+# Server: typecheck + Vitest streak-edge tests. Client: typecheck -> lint -> Vitest -> Playwright E2E
+# (desktop + mobile, axe WCAG 2.2 AA). Runs on every push and pull request touching Homework 3.
+name: HW3 CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Lab-06/Homework-3/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'Lab-06/Homework-3/**'
+      - '.github/workflows/ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hw3-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server · typecheck → streak-edge tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab-06/Homework-3/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Lab-06/Homework-3/server/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high --omit=dev
+      - run: npm run typecheck
+      - run: npm test
+
+  client:
+    name: Client · typecheck → lint → test → E2E (Playwright + axe)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab-06/Homework-3/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Lab-06/Homework-3/client/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high --omit=dev
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      # Builds the app with Firebase, Pusher and Sentry switched off and the API mocked (playwright.config.ts).
+      - run: npm run e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hw3-playwright-report
+          path: Lab-06/Homework-3/client/playwright-report
+          retention-days: 7
