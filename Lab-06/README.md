@@ -6,7 +6,7 @@
 Lab 06 builds on Lab 05 (split-context reducer, reels, Change Streams, WebMCP) and moves the stack to
 production standards: React 19 `createRoot` + TypeScript strict + Zod runtime schemas, signed direct media
 uploads (Cloudinary) instead of GridFS, a custom MCP server v2 with a bounded ToolLoopAgent, and CI gates
-(typecheck, ESLint, Vitest, Playwright).
+(typecheck, ESLint, Vitest, Playwright). Repository-wide agent rules are in the root `AGENTS.md`.
 
 ## Project Structure
 
@@ -18,7 +18,9 @@ Lab-06/
 │   ├── mcp-audit-server/ # Custom MCP server v2 (EX2, Sprint 3)
 │   ├── agent/            # ToolLoopAgent + read-only Playwright MCP (EX2.2)
 │   └── e2e/              # Playwright + axe-core tests (EX3)
-├── Homework-1/  Homework-2/  Homework-3/
+├── Homework-1/            # Media social platform (stories, signed upload, verify)
+├── Homework-2/            # mcp-dev-agent: MCP server v2 (3 tools) + bounded QA agent
+├── Homework-3/
 ├── AGENTS.md
 ├── SKILLS_2026.md
 ├── .env.example
@@ -53,7 +55,7 @@ Folders marked for EX1–EX3 are created when those exercises start.
 | Homework | Description | Status |
 |---|---|---|
 | Homework 1 | #JusticeForHimassTanVuu Media Social Platform – stories carousel (24 h TTL), signed post/story upload, server-backed Verify ([README](Homework-1/README.md)) | Completed |
-| Homework 2 | Custom Web-Dev MCP Server & QA Agent | Not started |
+| Homework 2 | Custom Web-Dev MCP Server & QA Agent – `scan_env_secrets`, `audit_wcag_route`, approval-gated `propose_a11y_patch`, ToolLoopAgent with `isStepCount(15)` ([README](Homework-2/README.md)) | Completed |
 | Homework 3 | Man Dan FC Streak Tracker, CI/CD & Observability | Not started |
 
 ## Run
@@ -87,6 +89,12 @@ cd Exercises/e2e && npm ci && npx playwright install chromium && npm test
 # Homework 1 - server on 5001, client on 5173 (see Homework-1/README.md)
 cd Homework-1/server && npm install && npm run dev      # second terminal: npm run verify:hw1
 cd Homework-1/client && npm install && npm run dev
+
+# Homework 2 - MCP dev agent (see Homework-2/README.md)
+cd Homework-2/mcp-dev-agent && npm install && npx playwright install chromium
+npm test                     # 27 tests, no API key needed
+npm run sandbox && npm run serve   # terminal A: broken page on http://127.0.0.1:5180
+npm run agent                # terminal B: needs GOOGLE_GENERATIVE_AI_API_KEY in .env; y/N per patch
 ```
 
 - Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).

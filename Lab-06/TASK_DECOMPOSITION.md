@@ -11,6 +11,7 @@ How each exercise is split into tasks, files, commits and checks. Updated after 
 | EX2 (2.1, 2.2) | 13, 14, 26, 27 | 4 | 4 | Completed |
 | EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27, 39 | 7 | 7 + docs | Completed |
 | HW1 (Media Social Platform) | 19, 30 | 11 | 11 + docs + CI | Completed |
+| HW2 (Web-Dev MCP Server & QA Agent) | 20, 26, 27, 29, 31 | 12 | 16 + docs + CI | Completed |
 
 ---
 
@@ -189,3 +190,43 @@ signing contract (`ttl`), and a guarded Verify Evidence mutation, without regres
 | `POST /api/v2/media/sign` with Cloudinary signed params, `ttl` 3600 | Pass (`verify:hw1` #6–#7) |
 | All mutations need a Firebase token, 401 otherwise | Pass (`verify:hw1` #2–#4) |
 | Zero GridFS / Heroku | Pass (grep = 0) |
+
+---
+
+## HW2 — Custom Web-Dev MCP Server & QA Agent
+
+### Goal
+A new package `Homework-2/mcp-dev-agent`: an MCP server v2 with the three tools of slides 20/31 and a
+bounded ToolLoopAgent that scans the Homework 1 app for secrets, audits a local route for WCAG 2.2 AA and
+proposes fixes that only run after a human approves the diff.
+
+### Tasks
+
+| # | Task | Files | Check | Commit |
+|---|---|---|---|---|
+| 1 | Package: TS strict, MCP v2 server on stdio (logs on stderr), config with scan/patch roots | `package.json`, `tsconfig.json`, `src/server.ts`, `src/mcpServer.ts`, `src/config.ts`, `src/lib/*` | typecheck | `2c99c65` |
+| 2 | `scan_env_secrets`: Babel AST + regex, masked values + fingerprint, `.env` committed / not-ignored checks | `src/tools/scanEnvSecrets.ts`, `scripts/scan.ts` | `npm run scan` on HW1 | `2c99c65` |
+| 3 | Reviewed public keys as `info` (fingerprint + reason) | `secret-allowlist.json`, `scanEnvSecrets.ts` | Firebase web key in `client/dist` = info, exit 0 (hw2-01) | `f19021f` |
+| 4 | Broken page fixture (5 WCAG problems), disposable sandbox copy, 127.0.0.1-only static server | `fixtures/broken-page/*`, `scripts/sandbox.ts`, `scripts/serve.ts` | page opens on `127.0.0.1:5180` | `954896e` |
+| 5 | `audit_wcag_route`: headless Chromium, `page.ariaSnapshot()` heading checks + axe-core WCAG tags, origin allowlist | `src/tools/auditWcagRoute.ts`, `scripts/audit-route.ts` | 5 violations; `example.com` refused (hw2-02) | `3c8fe9e` |
+| 6 | `propose_a11y_patch`: one exact match, markup files only, inside `PATCH_ROOT`, unified diff | `src/tools/proposeA11yPatch.ts` | unit tests | `85e05aa` |
+| 7 | ToolLoopAgent: `isStepCount(15)`, `toolApproval` user-approval, signed approvals, tool allowlist | `src/agent/devAgent.ts` | unit tests | `a1af11d` |
+| 8 | Runner: MCP stdio client, diff on every approval prompt, budget left passed to each round | `src/agent/run.ts`, `src/agent/mcpClient.ts` | live run | `288121e`, `bac8192` |
+| 9 | Tests: tools, stdio hygiene, annotations, approval pause/approve/reject/replay, 15-step cap | `src/__tests__/*.test.ts` | 26 → 27/27 | `7848d66`, `6d83565` |
+| 10 | Fixes from live runs: Gemini model + safe error output, batching rules, serialized writes, browser-serialised tags, tool results across approval rounds | `run.ts`, `devAgent.ts`, `proposeA11yPatch.ts` | all approved → 0 violations (hw2-03…05); one rejected → 1 left (hw2-06) | `f1f3e82`, `13ecf37`, `a475cd5`, `7d3c210`, `0348368`, `2e77386` |
+| 11 | Root `AGENTS.md`, HW2 README, Lab docs | `/AGENTS.md`, `Homework-2/README.md`, `AGENTS.md`, this file | – | docs commit |
+| 12 | CI job `hw2`: Chromium install, typecheck, 27 tests, scan of HW1 sources | `.github/workflows/lab6-ci.yml` | Actions green | ci commit |
+
+### Verification against the HW2 spec (slide 20)
+
+| Criterion | Result |
+|---|---|
+| 3 typed MCP tools with Zod input/output schemas and `structuredContent` | Pass (`mcpServer.test.ts` lists exactly 3 tools) |
+| `scan_env_secrets` read-only AST + regex | Pass (`readOnlyHint: true`; finds keys in code, not in comments) |
+| `audit_wcag_route` via Playwright accessibility tree, WCAG 2.2 AA | Pass (5 fixture violations found in a real browser) |
+| `propose_a11y_patch` mutating, unified diff, explicit approval | Pass (diff shown before `y/N`; rejected patch never written, hw2-06) |
+| `stopWhen: isStepCount(15)` | Pass (test: loop stops at 15; runner never exceeds 15 across rounds) |
+| `toolApproval: { propose_a11y_patch: 'user-approval' }` | Pass (approval request instead of execution; file unchanged until approved) |
+| stdio logs only on stderr | Pass (test parses every stdout line as JSON-RPC) |
+| AGENTS.md at repository root | Pass (`/AGENTS.md`) |
+

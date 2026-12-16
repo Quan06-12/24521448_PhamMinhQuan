@@ -90,3 +90,37 @@ Notes:
   so HW1 real-time was off for those two commits by design (each commit still built and typechecked).
 - The server ran on port 5000 during the checks of commits 2–5 because `server/.env` still had `PORT=5000`
   (`.env` is not committed); the `curl` checks were re-run on 5001 afterwards and `verify:hw1` covers them.
+## Homework 2 (Custom Web-Dev MCP Server & QA Agent)
+
+| # | Commit | Change |
+| --- | --- | --- |
+| 1–2 | `2c99c65` | feat(lab6-hw2): scaffold MCP dev-agent package and add scan_env_secrets tool with Babel AST, masked output and .env git checks |
+| 3 | `f19021f` | fix(lab6-hw2): allow-list reviewed public keys by SHA-256 fingerprint instead of failing on Firebase web key |
+| 4 | `954896e` | feat(lab6-hw2): add broken-page fixture with sandbox copy and 127.0.0.1-only static server |
+| 5 | `3c8fe9e` | feat(lab6-hw2): add audit_wcag_route with Playwright ariaSnapshot, axe-core WCAG 2.2 AA and origin allowlist |
+| 6 | `85e05aa` | feat(lab6-hw2): add approval-only propose_a11y_patch tool with bounded exact-match edit and unified diff |
+| 7 | `a1af11d` | feat(lab6-hw2): add ToolLoopAgent with isStepCount(15), user-approval gate and HMAC-signed approvals |
+| 8 | `288121e` | feat(lab6-hw2): add agent runner with per-run step budget and diff preview on every approval prompt |
+| 9 | `7848d66` | test(lab6-hw2): cover secret scan masking/allowlist/.env checks, bounded patch edits and real-browser WCAG audit |
+| 10 | `6d83565` | test(lab6-hw2): prove stdio hygiene, tool annotations, approval pause/resume, signed approvals and 15-step cap |
+| 11 | `bac8192` | fix(lab6-hw2): add missing MCP stdio client used by the agent runner and tests |
+| 12 | `f1f3e82` | fix(lab6-hw2): default to gemini-3.5-flash-lite and print only status + message on model errors |
+| 13 | `13ecf37` | fix(lab6-hw2): default to gemini-3.5-flash-lite and print only status + message on model errors |
+| 14 | `a475cd5` | fix(lab6-hw2): make the agent batch patch proposals and skip repeated scans after an approval pause |
+| 15 | `7d3c210` | fix(lab6-hw2): serialize approved patch writes to stop lost updates and hint exact source lines on no match |
+| 16 | `0348368` | fix(lab6-hw2): match browser-serialised void/self-closing tags, allow one corrected retry and log refused find text |
+| 17 | `2e77386` | fix(lab6-hw2): keep approved tool results across approval rounds (responseMessages) + regression test |
+| 18 | *(this commit)* | docs(lab6-hw2): add Homework 2 readme, root AGENTS.md and record tasks, commits, slide drift and audit entries |
+| 19 | *(next)* | ci(lab6-hw2): run Homework 2 typecheck, tests and secret scan in GitHub Actions |
+
+Notes:
+- Planned commits 1 (scaffold) and 2 (`scan_env_secrets`) were run from `Homework-2` instead of
+  `Homework-2/mcp-dev-agent`; both changes landed in one commit, which was amended with a message that
+  covers both (`1ef5d1d` → `2c99c65`, before any push).
+- Commits 8–10 import `src/agent/mcpClient.ts`, but that file was not on disk when they were made (the
+  paste had not been saved), so `npm run agent` and the MCP tests could not run until commit 11 added it.
+- Commits 12 and 13 have the same message: the model/error-output fix was committed in two parts.
+  History was not rewritten.
+- Commit 17 was first made with scope `hw2` and amended to `lab6-hw2` before pushing (`e6bfc10` → `2e77386`).
+- Commits 14–17 were found by the live agent runs, not by the unit tests; each one adds a test for the case
+  (batching rules are instructions, so they were checked in the next live run instead).

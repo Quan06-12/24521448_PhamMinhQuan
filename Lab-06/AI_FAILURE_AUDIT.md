@@ -2,7 +2,8 @@
 
 - **Student:** Pham Minh Quan — **Student ID:** 24521448
 - **Stack checked against:** React 19, TypeScript strict, Zod v4, Vite, Firebase v10+ modular SDK, Pusher
-  (EX1–EX3 add Express 5, Mongoose 8, Cloudinary, MCP server v2, AI SDK, Playwright; HW1 reuses the EX stack)
+  (EX1–EX3 add Express 5, Mongoose 8, Cloudinary, MCP server v2, AI SDK, Playwright; HW1 reuses the EX stack;
+  HW2 adds `@modelcontextprotocol/server` 2.5, AI SDK 7.1 `ToolLoopAgent`, `@ai-sdk/google`, Playwright 1.66 + axe-core)
 - **Rule (kept from Lab 04/05):** only mistakes an AI tool actually produced are logged in Section 3.
   Slide 28's five patterns are a *watchlist* with re-runnable checks; they move into the incident log only
   when an AI tool really generates them. Problems found in the lab slides themselves are listed in Section 2.
@@ -12,8 +13,8 @@
 | # | Pattern (risk) | How it is proven | Last result |
 |---|---|---|---|
 | W1 | `gridfs-stream` / `multer-gridfs-storage` (Critical, −20) | grep | Pass (EX1 server uses Cloudinary only) |
-| W2 | MCP v1 `server.tool()` / `SSEServerTransport` (High) | grep | Pass (`registerTool` + `serveStdio`) |
-| W3 | ToolLoopAgent with `maxSteps` and no `toolApproval` (Critical) | grep + approval test | Pass (`stopWhen: stepCountIs(6)`, `needsApproval: true`, proven by `agent` tests with a mock model) |
+| W2 | MCP v1 `server.tool()` / `SSEServerTransport` (High) | grep | Pass (`registerTool` + `serveStdio` in EX2 and HW2) |
+| W3 | ToolLoopAgent with `maxSteps` and no `toolApproval` (Critical) | grep + approval test | Pass (EX2: `stopWhen: stepCountIs(6)`, `needsApproval: true`; HW2: `isStepCount(15)` + `toolApproval: { propose_a11y_patch: 'user-approval' }`; both proven with a mock model) |
 | W4 | `ReactDOM.render` or Node `form-data` in the client (High) | grep | Pass |
 | W5 | Fetch mocks without `ok` / `status` (Medium) | review tests | Pass (Vitest covers pure functions; Playwright `route.fulfill` always sets `status`) |
 | W6 | *Added:* Firebase v8 namespaces / `firebase/compat` (High) | grep | Pass |
@@ -21,7 +22,8 @@
 | W8 | *Added:* zod v3 API drift (`z.string().url()`, `.datetime()`) under zod v4 (Low) | grep | Pass |
 | W9 | *Added:* storage secret in the client bundle (Critical, slide 12) | grep on `client/dist` after `npm run build` | Pass (0 matches) |
 | W10 | *Added:* Mongoose 5 legacy flags / callbacks (High) | grep | Pass |
-| W11 | *Added:* secrets printed to logs or diagnostics (Critical) | review scripts; only `message`/status printed | Pass after AUD-06 fix |
+| W11 | *Added:* secrets printed to logs or diagnostics (Critical) | review scripts; only `message`/status printed | Pass after AUD-06 and AUD-14 fixes |
+| W12 | *Added:* non-JSON-RPC output on an MCP server's stdout (High, slide 28 challenge C) | `mcpServer.test.ts` parses every stdout line | Pass (HW2) |
 
 Run from `Lab-06/Exercises` in Git Bash; every command must print `0`:
 
@@ -40,6 +42,9 @@ The security checklist of Sprint 2 is re-run with `npm run verify:sprint2` (serv
 Homework 1: the same commands run from `Lab-06/Homework-1` all print `0` (W9 after `npm run build`);
 `npm run verify:hw1` returns 20/20 PASS.
 
+Homework 2: W2, W3, W7 and W11 are checked by `npm test` in `Homework-2/mcp-dev-agent` (27/27) and by
+`npm run scan -- client/src server/src client/dist` (exit 0; the only finding is the allow-listed Firebase web key).
+
 Note on W6: the first version of this command also matched the comment in `client/src/lib/firebase.ts`
 ("no firebase/compat and no namespaced firebase.auth()") and printed `1`, not `0`; comment lines are now
 excluded, so only real imports or calls are counted.
@@ -56,6 +61,11 @@ excluded, so only real imports or calls are counted.
 | SD-06 | 19, 30 | HW1 spec names `POST /api/v2/media/sign`; the slide 30 contract shows `router.post('/sign-cloudinary')` | Spec path kept (`/api/v2/media/sign`) |
 | SD-07 | 30 | Contract signs only `{ timestamp, folder: 'evidence-feed' }` (one shared folder, any name, any format) and reads secrets with `process.env.X!` | Signature bound to `lab6-hw1/<uid>/<posts\|stories>`, one-time UUID `public_id`, `overwrite: false`, one `allowed_formats`; env validated by Zod at startup |
 | SD-08 | 30 | Contract card uses `import { Post }` for a type and `React.FC`; with `verbatimModuleSyntax` a type-only import must be `import type`. Its Verify button is local state only | `import type { Post }`, plain function component; Verify stored on the server (`POST /posts/:id/verify`) |
+| SD-09 | 31 | `audit_wcag_route` calls `page.accessibility.snapshot()`; that API no longer exists in the installed Playwright 1.66 | `page.ariaSnapshot()` for heading order + `@axe-core/playwright` for the WCAG rules |
+| SD-10 | 31 | `inputSchema: z.object({ url: z.string().url() })` (zod v3 style, see SD-01) and `page.goto(url)` on any URL: the tool could be pointed at internal or external hosts (SSRF) | URL parsed in the handler and its origin checked against `AUDIT_ALLOWED_ORIGINS` (default 127.0.0.1:5180, localhost:5173) |
+| SD-11 | 27 | `model: 'anthropic/claude-3-5-sonnet-20241022'` as a string resolves through the Vercel AI Gateway (needs a gateway key); tools are named `scanSecrets` / `auditWcag` / `applyPatch`, not the slide 20 names | Provider object `google(GEMINI_MODEL)` from `@ai-sdk/google`; tools and `toolApproval` key use the slide 20 names |
+| SD-12 | 17 vs 20, 27, 29 | Sprint 3 says `isStepCount(20)`; HW2 spec and contracts say `isStepCount(15)` | 15 (HW2 spec) |
+| SD-13 | 20 | "AST scanner": TypeScript 7 (native) no longer ships the JavaScript compiler API that older AST examples use | `@babel/parser` with the `typescript` and `jsx` plugins |
 
 ## 3. Incident log (observed)
 
@@ -73,6 +83,13 @@ Tool for all entries: Claude (chat assistant).
 | AUD-06 | EX1 troubleshooting | Diagnostic script logged the whole Cloudinary SDK error object; its `request_options.auth` holds `api_key:api_secret`, so the secret was printed and pasted into chat | Critical | process fix + secret regenerated; script not committed | Fixed |
 | AUD-09 | HW1 commit 1 | Command block assumed the shell was in `Lab-06` (from the copy step), but it was run from the repo root: `cd Homework-1\server` failed, `npm install` ran in the root and created an empty `package-lock.json` there | Low | stray file deleted; every later step uses absolute paths (`$repo\Lab-06\Homework-1\...`) | Fixed |
 | AUD-10 | HW1 commit 2 (first draft) | Put the long-running `npm run dev` in the same block as `curl` and `git commit`, so the checks could never run in that terminal | Low | re-issued with separate Terminal A (server) / Terminal B (checks, git) before use | Fixed |
+| AUD-11 | HW2 commit 2 | Predicted "0 findings" for the HW1 scan; the first scanner flagged the Firebase web API key in `client/dist` as critical and exited 1 | Medium | `f19021f` (fingerprint allowlist → info) | Fixed |
+| AUD-12 | HW2 commit blocks | Repeat of AUD-10: long-running `npm run server` in the same block as `git commit` | Low | process fix (MCP server is only started by the client or in its own terminal) | Fixed |
+| AUD-13 | HW2 agent first run | Default model `gemini-2.5-flash` returned 404 for the new API key | Medium | `f1f3e82` / `13ecf37` (`gemini-3.5-flash-lite`, overridable by `GEMINI_MODEL`) | Fixed |
+| AUD-14 | HW2 agent first run | Runner's `catch` printed the whole SDK error object (repeat of the AUD-06 class, rule W11) | High | `f1f3e82` / `13ecf37` (HTTP status + `message` only) | Fixed |
+| AUD-15 | HW2 runner + patch tool | Approved patches for the same file ran in parallel; each read the old file and the last write won (lost update) | High | `7d3c210` (serialized write queue + test) | Fixed |
+| AUD-16 | HW2 runner | After a second approval pause the run crashed with `Tool results are missing for tool calls …` | High | `2e77386` (`result.responseMessages` + 3-round regression test) | Fixed |
+| AUD-17 | HW2 demo instructions | Said `npm run sandbox` keeps running; it copies the fixture and exits (`npm run serve` is the server) | Low | corrected in the next message, before the commands were used | Fixed |
 
 ### AUD-01 – Wrong claim about the Vite template
 1. **Prompt:** "Scaffold the Lab 6 client with React 19 and TypeScript strict."
@@ -148,7 +165,81 @@ Tool for all entries: Claude (chat assistant).
 4. **Verified fix:** Re-issued before it was used: Terminal A runs `npm run dev` and stays open; Terminal B
    runs typecheck, `curl`, `verify:hw1` and git. `verify:hw1` (20/20) was run this way.
 
-## 4. Operational issue (not an AI incident)
+### AUD-11 – Wrong "0 findings" prediction for the secret scan
+1. **Prompt:** "Commit 2: add `scan_env_secrets` and run it on Homework 1."
+2. **Faulty output:** Expected result given as "0 findings"; the scan reported `client/dist/assets/index-*.js`
+   with a `hardcoded-google-api-key` (critical) and `npm run scan` exited 1.
+3. **Root cause:** The scanner treated every `AIza…` key as a secret. The Firebase web API key is public by
+   design (it identifies the project; access is controlled by Firebase rules), and Vite inlines it into the
+   build. The prediction was made without running the scan on the real build output.
+4. **Verified fix:** `secret-allowlist.json` lists reviewed keys by SHA-256 fingerprint with a reason; a match
+   is reported as `info`, never hidden. The Gemini key is never allow-listed. `npm run scan` now exits 0 with one
+   info finding (hw2-01); test "reports a reviewed, allow-listed public key as info".
+
+### AUD-12 – Blocking server inside a commit block (repeat of AUD-10)
+1. **Prompt:** "Give me the next commit commands."
+2. **Faulty output:** `npm run server` (stdio MCP server, waits for input forever) followed by `git add` /
+   `git commit` in one block.
+3. **Root cause:** Same as AUD-10: a long-running process was treated like a check that returns.
+4. **Verified fix:** The server is started only by the MCP client (`npm run agent`, tests) or alone in its own
+   terminal; commit blocks contain only commands that exit.
+
+### AUD-13 – Model that is not available to the API key
+1. **Prompt:** "Add the Gemini agent runner."
+2. **Faulty output:** `GEMINI_MODEL` defaulted to `gemini-2.5-flash`; the first live run returned HTTP 404
+   (model not available to new users).
+3. **Root cause:** Model availability was taken from memory, not checked against the API for a new key.
+4. **Verified fix:** Default `gemini-3.5-flash-lite` (the model the API suggested), overridable in `.env`;
+   all later runs used it.
+
+### AUD-14 – SDK error object printed by the runner
+1. **Prompt:** same as AUD-13.
+2. **Faulty output:** The runner's `catch` printed the error object itself, so the full `APICallError`
+   (request and response details) appeared in the terminal.
+3. **Root cause:** Repeat of AUD-06: a library error object was printed without checking what it contains,
+   breaking rule W11 that was already in `AGENTS.md`.
+4. **Verified fix:** The runner prints `HTTP <statusCode>` and `message` only (`run.ts`). The key stays in
+   `.env` and is never printed or shown in screenshots.
+
+### AUD-15 – Lost update between parallel approved patches
+1. **Prompt:** "Make the agent propose all fixes in one step."
+2. **Faulty output:** After approving all patches, the diff context showed some fixes missing: `<html>` still
+   had no `lang` although the heading patch was applied.
+3. **Root cause:** The SDK runs approved tool calls concurrently. Each `propose_a11y_patch` call did
+   read → replace → write on the same file, so later writes overwrote earlier ones. Reproduced 3/3 locally.
+4. **Verified fix:** Writes go through a per-process queue (one read-modify-write at a time); test "applies
+   parallel patches to the same file one after another (no lost update)". Later runs: 5/5 applied, audit 0 (hw2-05).
+
+### AUD-16 – Tool results dropped between approval rounds
+1. **Prompt:** "Fix the runner so it keeps going after the approval prompt."
+2. **Faulty output:** The runner appended `result.response.messages` after each round. A run with a second
+   approval pause failed with `AI_MissingToolResultsError: Tool results are missing for tool calls …`.
+3. **Root cause:** `response.messages` holds only the last step. When a round starts by executing the approved
+   calls, their `tool-result` messages are in `result.responseMessages` (initial results + every step), so
+   the history sent to the next round had tool calls without results. Reproduced with a mock model.
+4. **Verified fix:** The runner appends `result.responseMessages`; regression test "keeps every tool result
+   across several approval pauses" fails with the old code and passes with the new one (27/27). Live runs
+   with all-approved and one-rejected patches finished normally (hw2-04, hw2-06).
+
+### AUD-17 – Wrong description of `npm run sandbox`
+1. **Prompt:** "How do I run the demo again?"
+2. **Faulty output:** "Terminal 1: `npm run sandbox` and leave it running."
+3. **Root cause:** The script was described from its name instead of from `scripts/sandbox.ts`, which only
+   copies `fixtures/broken-page` to `.sandbox/` and exits.
+4. **Verified fix:** Corrected in the next message (`npm run sandbox` then `npm run serve`) before it was run.
+
+## 4. Agent run findings (Gemini `gemini-3.5-flash-lite` inside the HW2 agent)
+
+These came from the QA agent's own model during live runs, not from the coding assistant.
+
+| ID | Finding | Fix | Status |
+|---|---|---|---|
+| RUN-01 | Proposed one patch per approval pause, stopped after one rejection and re-ran all scans after each pause (5 of 15 steps on repeated scans) | `a475cd5`: instructions ask for all patches in one step and no repeated scans; final runs used 4/15 steps | Fixed |
+| RUN-02 | Copied `find` text from the browser-serialised audit output (`<img …>`, `<circle …></circle>`) while the source writes `<img … />`, so the patch matched 0 times | `7d3c210` shows the real source lines in the error; `0348368` also tries the self-closing form (diff shows the real source text) and allows one corrected retry | Fixed |
+| RUN-03 | Proposed the `image-alt` patch again after the human rejected it (one run, before the final fixes) | Instructions say "never retry a rejected patch"; the repeat was still gated by approval. Not seen in the final runs | Watch |
+| RUN-04 | Gave the same icon button different labels in two runs (`"Close dialog"`, `"Delete evidence"`) because the page does not say what it does | Not a bug: the reviewer sees the diff and decides | By design |
+
+## 5. Operational issue (not an AI incident)
 
 ### OPS-01 – Cloudinary product environment denied every action
 - **Symptom:** Signed browser upload and server-side SDK upload both returned

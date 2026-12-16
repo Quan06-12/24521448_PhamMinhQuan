@@ -12,6 +12,7 @@ and project rules next to the code.
 ```text
 .
 ├── .github/workflows/      # GitHub Actions (Lab 06 CI gates)
+├── AGENTS.md               # rules for AI coding agents (repository-wide)
 ├── Lab-01/                 # HTML, CSS, JavaScript
 │   ├── Exercises/
 │   └── Homeworks/          # homework-1 … homework-3 + docs
@@ -33,7 +34,7 @@ and project rules next to the code.
 | [Lab 03](Lab-03) | Production React 19, Fiber Hooks & Concurrent UI | Studio Drum Kit · 88-Key Piano & FIFO Sequencer · PUBG Championship & Airdrop Arena (+ Bonus state machine) | [README](Lab-03/README.md) · [Tasks](Lab-03/TASK_DECOMPOSITION.md) · [AI audit](Lab-03/AI_FAILURE_AUDIT.md) |
 | [Lab 04](Lab-04) | Multi-Route SPA, Context Form Engine & Full-Stack React 19 | Photo & Evidence Gallery · Full-Stack Card-Swipe Deck · Fair-Play Appeal Tribunal | [README](Lab-04/README.md) · [Tasks](Lab-04/TASK_DECOMPOSITION.md) · [AI audit](Lab-04/AI_FAILURE_AUDIT.md) |
 | [Lab 05](Lab-05) | Pure Reducer Architecture, Short-Video Reels, Real-Time & Agentic Web | Telemetry Reels Platform · Agentic WebMCP Copilot · Multi-Room Real-Time Chat & Deploy | [README](Lab-05/README.md) · [Tasks](Lab-05/TASK_DECOMPOSITION.md) · [AI audit](Lab-05/AI_FAILURE_AUDIT.md) |
-| [Lab 06](Lab-06) | Media Social Architecture, AI Agents for Web Dev & 2026 Career Readiness | Media Social Platform ✅ · Web-Dev MCP Server & QA Agent · Man Dan FC Tracker, CI/CD & Observability | [README](Lab-06/README.md) · [Tasks](Lab-06/TASK_DECOMPOSITION.md) · [AI audit](Lab-06/AI_FAILURE_AUDIT.md) · [AGENTS.md](Lab-06/AGENTS.md) |
+| [Lab 06](Lab-06) | Media Social Architecture, AI Agents for Web Dev & 2026 Career Readiness | Media Social Platform ✅ · Web-Dev MCP Server & QA Agent ✅ · Man Dan FC Tracker, CI/CD & Observability | [README](Lab-06/README.md) · [Tasks](Lab-06/TASK_DECOMPOSITION.md) · [AI audit](Lab-06/AI_FAILURE_AUDIT.md) · [AGENTS.md](Lab-06/AGENTS.md) · [HW2](Lab-06/Homework-2/README.md) |
 
 ## Lab 06 at a glance
 
@@ -41,9 +42,12 @@ and project rules next to the code.
   Cloudinary upload, Pusher delta feed, custom MCP server v2, bounded ToolLoopAgent, Playwright + axe e2e.
 - **Homework 1 (completed):** incident Stories carousel with a 24 h TTL index, signed post/story upload
   (`ttl: 3600`), server-backed Verify Evidence — see [Lab-06/Homework-1](Lab-06/Homework-1/README.md).
-- **Homework 2–3:** in progress.
+- **Homework 2 (completed):** MCP server v2 with `scan_env_secrets`, `audit_wcag_route` and an approval-gated
+  `propose_a11y_patch`, driven by a ToolLoopAgent with `isStepCount(15)` — see
+  [Lab-06/Homework-2](Lab-06/Homework-2/README.md).
+- **Homework 3:** in progress.
 - **CI:** [`.github/workflows/lab6-ci.yml`](.github/workflows/lab6-ci.yml) runs lint, typecheck, Vitest,
-  Playwright and a client-bundle secret scan on every push touching `Lab-06/`.
+  Playwright, the HW2 agent safety tests and secret scans on every push touching `Lab-06/`.
 
 ## AI-Assisted Development
 

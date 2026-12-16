@@ -13,10 +13,12 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 | `Exercises/e2e` | Playwright + axe-core against the production build (API mocked) | `npm test` |
 | `Homework-1/server` | HW1 API on port 5001: sign (post/story, ttl), posts + verify, 24 h stories (TTL) | `npm run dev`, `npm run typecheck`, `npm run verify:hw1` |
 | `Homework-1/client` | HW1 client: stories carousel, post/story upload, server-backed Verify | `npm run dev`, `npm run build`, `npm run lint`, `npm test` |
+| `Homework-2/mcp-dev-agent` | HW2 MCP server (`scan_env_secrets`, `audit_wcag_route`, `propose_a11y_patch`) + bounded QA agent | `npm run typecheck`, `npm test`, `npm run scan`, `npm run server` (stdio), `npm run agent` |
 
 ## Always
 - Run the package's checks before finishing: client `npm run build && npm run lint && npm test`;
-  server `npm run typecheck`; mcp-audit-server and agent `npm run typecheck && npm test`; e2e `npm test`.
+  server `npm run typecheck`; mcp-audit-server, agent and `Homework-2/mcp-dev-agent` `npm run typecheck && npm test`;
+  e2e `npm test`.
 - Keep TypeScript strict. No `any`, no `!` on DOM lookups, `import type` for types.
 - Parse every network payload with Zod (`safeParse`) before it reaches state or the database.
 - Use semantic, labelled elements: `<button>` with `aria-pressed`/`aria-label`, `<label htmlFor>` + `useId`.
@@ -30,8 +32,12 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 - Never put a secret in `VITE_*` variables or client code; never commit `.env`, `.env.local`,
   `*service-account*.json`.
 - Never print error objects from SDKs (they can contain credentials); log `message` and status only.
-- Never run an agent loop without `stopWhen`, and never give it a mutating tool without `needsApproval`.
-- Never edit files outside `Exercises/client/src` from an agent (`applyPatch` refuses it).
+- Never run an agent loop without `stopWhen` (HW2: `isStepCount(15)` across all approval rounds), and never give it a
+  mutating tool without `needsApproval` / `toolApproval: 'user-approval'`.
+- Never edit files outside `Exercises/client/src` from the EX2 agent (`applyPatch` refuses it), or outside
+  `PATCH_ROOT` (default `.sandbox/broken-page`) from the HW2 agent; never patch `fixtures/` directly.
+- Never let `audit_wcag_route` open an origin that is not in `AUDIT_ALLOWED_ORIGINS`.
+- Never add an API key that is not public by design to `secret-allowlist.json`; every entry needs a reason.
 - Never accept a media URL outside the caller's own Cloudinary folder for that purpose
   (`lab6-hw1/<uid>/posts/` or `lab6-hw1/<uid>/stories/`, checked by `isOwnedMediaUrl`).
 - Never give the agent Playwright tools that run code or touch files (`browser_evaluate`, `browser_run_code_unsafe`,
