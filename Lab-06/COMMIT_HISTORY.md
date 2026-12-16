@@ -61,7 +61,32 @@ Notes:
 | 9 | `33e58db` | ci(lab6-ex3): run Playwright + axe e2e job on desktop and mobile in GitHub Actions |
 | 10 | `50b7d8a` | feat(lab6-ex2): add read-only Playwright MCP tools and offline tests for approval gate and stopWhen |
 | 11 | `79e04a3` | ci(lab6-ex2): run agent typecheck and safety tests in GitHub Actions |
-| 12 | *(next)* | perf(lab6-ex3): split Firebase, React and vendor code into cached chunks |
-| 13 | *(next)* | docs(lab6): final EX2/EX3 docs |
+| 12 | `4c90517` | perf(lab6-ex3): split Firebase, React and vendor code into cached chunks |
+| 13 | `bd59f6b` | docs(lab6): final EX2/EX3 docs with e2e, Playwright MCP and bundle split |
 
 Note: the first five EX2/EX3 commits were made close to the deadline and are larger than the EX0/EX1 ones.
+
+
+## Homework 1 (Media Social Platform)
+
+| # | Commit | Change |
+| --- | --- | --- |
+| 1 | `cd948ee` | chore(lab6-hw1): scaffold Homework-1 from EX0/EX1 client and server on port 5001 |
+| 2 | `b031f54` | feat(lab6-hw1): sign uploads per purpose (post/story) and return 1-hour ttl |
+| 3 | `4566a37` | feat(lab6-hw1): add idempotent token-guarded verify endpoint with per-user verifiedBy set |
+| 4 | `14886f2` | feat(lab6-hw1): add 24h incident stories with TTL index and token-guarded create |
+| 5 | `fd3824f` | feat(lab6-hw1): stream post inserts, verify counts and new stories as Pusher deltas |
+| 6 | `313917a` | feat(lab6-hw1): add client contracts and API for stories, verify and signed upload purpose |
+| 7 | `950816f` | feat(lab6-hw1): add pure feed state helpers, verify-count deltas and useStories with client expiry |
+| 8 | `cd900d0` | feat(lab6-hw1): replace seed strip with server-backed stories carousel and native dialog viewer |
+| 9 | `ed4493c` | feat(lab6-hw1): publish posts or 24h stories from one form and sync Verify with optimistic rollback |
+| 10 | `3939b00` | test(lab6-hw1): cover feed reconcile, verify deltas, optimistic patch and story expiry |
+| 11 | `fbfcaa4` | test(lab6-hw1): add verify:hw1 script for ttl, story TTL, cross-purpose URLs and idempotent verify |
+| 12 | *(this commit)* | docs(lab6-hw1): add Homework 1 readme and record tasks, commits, slide drift and audit entries |
+| 13 | *(next)* | ci(lab6-hw1): run Homework 1 client and server gates in GitHub Actions |
+
+Notes:
+- Between commits 5 and 7 the server published on `hw1-posts` while the client still listened on `posts`,
+  so HW1 real-time was off for those two commits by design (each commit still built and typechecked).
+- The server ran on port 5000 during the checks of commits 2–5 because `server/.env` still had `PORT=5000`
+  (`.env` is not committed); the `curl` checks were re-run on 5001 afterwards and `verify:hw1` covers them.

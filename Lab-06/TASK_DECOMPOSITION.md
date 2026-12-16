@@ -10,6 +10,7 @@ How each exercise is split into tasks, files, commits and checks. Updated after 
 | EX1 (1.1, 1.2, Sprint 2) | 10, 11, 12, 18, 19, 24, 25, 27, 30 | 12 | 11 + docs | Completed |
 | EX2 (2.1, 2.2) | 13, 14, 26, 27 | 4 | 4 | Completed |
 | EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27, 39 | 7 | 7 + docs | Completed |
+| HW1 (Media Social Platform) | 19, 30 | 11 | 11 + docs + CI | Completed |
 
 ---
 
@@ -141,4 +142,50 @@ Tools:
 | 4 | Fix `react-refresh/only-export-components` lint error found by the CI gate | `client/src/lib/uploadGuard.ts` | `npm run lint` clean | `4237d18` |
 | 5 | Playwright + axe-core e2e on desktop and Pixel 7 against the production build, API and CDN mocked: post card + `aria-pressed`, no serious WCAG 2.2 AA issues (page and open dialog), skip link first Tab stop, stories `aria-live`, dialog labels/`aria-invalid`/Escape, upload locked when signed out | `e2e/playwright.config.ts`, `e2e/tests/feed.spec.ts` | 12/12 pass (report ex3-01) | `d4ecaa7` |
 | 6 | CI jobs `e2e` (installs Chromium, uploads report on failure) and `agent` | `.github/workflows/lab6-ci.yml` | 5 jobs green | `33e58db`, `79e04a3` |
-| 7 | Bundle split: Firebase / React / vendor chunks; app chunk ~16 kB, no chunk over 500 kB | `client/vite.config.ts` | build without size warning, e2e still 12/12 | next |
+| 7 | Bundle split: Firebase / React / vendor chunks; app chunk ~16 kB, no chunk over 500 kB | `client/vite.config.ts` | build without size warning, e2e still 12/12 | `4c90517` |
+
+---
+
+## HW1 — #JusticeForHimassTanVuu Media Social Platform
+
+### Goal
+Turn the EX0/EX1 app into the HW1 deliverable: a server-backed incident Stories carousel, the slide 30
+signing contract (`ttl`), and a guarded Verify Evidence mutation, without regressing any EX guarantee.
+
+### Spec gaps closed
+
+| Spec / contract (slide) | Gap in EX0/EX1 | Fix | Files |
+|---|---|---|---|
+| Incident Stories carousel (19) | Seed data, no carousel | `Story` model + TTL index, `/api/v2/stories`, Pusher delta, `StoriesCarousel` + `<dialog>` viewer | `server/src/models/Story.ts`, `routes/stories.ts`, `client/src/components/StoriesCarousel.tsx`, `hooks/useStories.ts` |
+| Signed upload `ttl: 3600` (30) | Only `expiresAt` | `ttl` in the response; `purpose` folder per post / story | `server/src/routes/media.ts`, `lib/cloudinary.ts`, `schemas/media.ts` |
+| Protect all mutations, Verify button (19, 30) | Verify was local state | `POST /posts/:id/verify`, idempotent set, 403 own post, live count | `server/src/routes/posts.ts`, `lib/serialize.ts`, `client/src/components/EvidencePostCard.tsx`, `App.tsx` |
+| Upload experience (19) | Posts only | One form: feed post or 24 h story | `client/src/components/EvidenceUploadForm.tsx` |
+
+### Tasks
+
+| # | Task | Files | Check | Commit |
+|---|---|---|---|---|
+| 1 | Copy EX0/EX1 client + server into `Homework-1`, port 5001, own DB `lab06_hw1` | `server/package.json`, `.env.example`, `config/env.ts`, client env + API base | typecheck + build pass; no `.env` / service account staged | `cd948ee` |
+| 2 | `purpose` (post/story) in the sign request, per-purpose folder, `ttl: 3600` | `schemas/media.ts`, `lib/cloudinary.ts`, `routes/media.ts`, `routes/posts.ts` | typecheck; sign without token 401 | `b031f54` |
+| 3 | `verifiedBy` set on Post, shared serializer, optional token on GET, verify route | `models/Post.ts`, `lib/serialize.ts`, `schemas/post.ts`, `middleware/auth.ts`, `routes/posts.ts` | typecheck; verify without token 401 | `4566a37` |
+| 4 | Story model with TTL index, GET (filters `expiresAt > now`) / guarded POST | `models/Story.ts`, `schemas/story.ts`, `routes/stories.ts`, `app.ts` | GET 200 `[]`, POST without token 401 | `14886f2` |
+| 5 | Resumable Change Streams: post insert + verify count, story insert → `hw1-*` channels | `lib/pusher.ts`, `changeStream.ts`, `server.ts` | log "watching posts / stories" | `fd3824f` |
+| 6 | Client Zod contracts + API for stories, verify, purpose, token-aware feed fetch | `types/post.ts`, `types/story.ts`, `lib/api.ts` | build, lint, 8/8 tests | `313917a` |
+| 7 | Pure merge helpers; feed hook refetches on sign-in and merges `verified` deltas; `useStories` with minute clock | `lib/feedState.ts`, `hooks/useSocialFeed.ts`, `hooks/useStories.ts` | build, lint, tests | `950816f` |
+| 8 | Stories carousel + `<dialog>` viewer; remove seed strip | `components/StoriesCarousel.tsx`, `styles/stories.css`, `lib/time.ts`, `App.tsx` | story realtime in 2 windows (hw1-01) | `cd900d0` |
+| 9 | Form publishes post or story; Verify synced with optimistic update + rollback | `EvidenceUploadForm.tsx`, `EvidencePostCard.tsx`, `PostStream.tsx`, `App.tsx`, `styles/upload.css` | own-post / signed-out guards, cross-user count (hw1-02, hw1-03) | `ed4493c` |
+| 10 | Vitest for reconcile, verify delta, optimistic patch, story order + expiry, time left | `client/src/__tests__/feedState.test.ts` | 15/15 | `3939b00` |
+| 11 | `verify:hw1` contract script | `server/scripts/verify-hw1.ts`, `package.json`, `.env.example` | 20/20 PASS | `fbfcaa4` |
+
+### Verification against the HW1 spec (slide 19)
+
+| Criterion | Result |
+|---|---|
+| React 19 `createRoot`, TS strict, Zod on every input and payload | Pass (build `tsc -b`, Zod on REST + Pusher + forms) |
+| Stories carousel, WCAG 2.2 AA cards (`<button>`, `aria-pressed`, stable `_id` keys) | Pass (Console has no React warnings; dialog focus trap + Escape) |
+| Native `FormData` upload with progress + optimistic update | Pass (post and story) |
+| Pusher delta sync with cleanup and dedupe | Pass (insert + verify deltas, `_id` dedupe, teardown on unmount) |
+| Express 5 + Mongoose 8, `{ createdAt: -1 }`, `timestamps: true` | Pass (Post and Story) |
+| `POST /api/v2/media/sign` with Cloudinary signed params, `ttl` 3600 | Pass (`verify:hw1` #6–#7) |
+| All mutations need a Firebase token, 401 otherwise | Pass (`verify:hw1` #2–#4) |
+| Zero GridFS / Heroku | Pass (grep = 0) |

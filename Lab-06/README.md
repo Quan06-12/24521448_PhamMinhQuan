@@ -52,7 +52,7 @@ Folders marked for EX1–EX3 are created when those exercises start.
 
 | Homework | Description | Status |
 |---|---|---|
-| Homework 1 | #JusticeForHimassTanVuu Media Social Platform | Not started |
+| Homework 1 | #JusticeForHimassTanVuu Media Social Platform – stories carousel (24 h TTL), signed post/story upload, server-backed Verify ([README](Homework-1/README.md)) | Completed |
 | Homework 2 | Custom Web-Dev MCP Server & QA Agent | Not started |
 | Homework 3 | Man Dan FC Streak Tracker, CI/CD & Observability | Not started |
 
@@ -83,6 +83,10 @@ npm start                    # agent audits the client; every applyPatch asks "A
 
 # E2E (EX3) - builds the client and runs Playwright + axe on desktop and mobile
 cd Exercises/e2e && npm ci && npx playwright install chromium && npm test
+
+# Homework 1 - server on 5001, client on 5173 (see Homework-1/README.md)
+cd Homework-1/server && npm install && npm run dev      # second terminal: npm run verify:hw1
+cd Homework-1/client && npm install && npm run dev
 ```
 
 - Firebase: Email/Password sign-in must be enabled (Authentication → Sign-in method).

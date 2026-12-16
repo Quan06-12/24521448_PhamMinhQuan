@@ -11,6 +11,8 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 | `Exercises/mcp-audit-server` | MCP server v2: `check_env_leaks`, `audit_wcag_buttons` | `npm start` (stdio), `npm test`, `npm run audit -- client/src` |
 | `Exercises/agent` | ToolLoopAgent (Gemini) using the audit MCP + read-only Playwright MCP tools | `npm test`, `npm start` |
 | `Exercises/e2e` | Playwright + axe-core against the production build (API mocked) | `npm test` |
+| `Homework-1/server` | HW1 API on port 5001: sign (post/story, ttl), posts + verify, 24 h stories (TTL) | `npm run dev`, `npm run typecheck`, `npm run verify:hw1` |
+| `Homework-1/client` | HW1 client: stories carousel, post/story upload, server-backed Verify | `npm run dev`, `npm run build`, `npm run lint`, `npm test` |
 
 ## Always
 - Run the package's checks before finishing: client `npm run build && npm run lint && npm test`;
@@ -19,7 +21,8 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 - Parse every network payload with Zod (`safeParse`) before it reaches state or the database.
 - Use semantic, labelled elements: `<button>` with `aria-pressed`/`aria-label`, `<label htmlFor>` + `useId`.
 - Media goes browser → Cloudinary with a server signature; MongoDB stores the CDN URL only.
-- Conventional Commits, scope `lab6-exN`, one verified change per commit.
+- Take the user's uid and display name from the verified Firebase token, never from the request body.
+- Conventional Commits, scope `lab6-exN` / `lab6-hwN`, one verified change per commit.
 
 ## Never
 - Never import `gridfs-stream`, `multer-gridfs-storage`, `form-data` (browser), Firebase v8/compat,
@@ -29,6 +32,8 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 - Never print error objects from SDKs (they can contain credentials); log `message` and status only.
 - Never run an agent loop without `stopWhen`, and never give it a mutating tool without `needsApproval`.
 - Never edit files outside `Exercises/client/src` from an agent (`applyPatch` refuses it).
+- Never accept a media URL outside the caller's own Cloudinary folder for that purpose
+  (`lab6-hw1/<uid>/posts/` or `lab6-hw1/<uid>/stories/`, checked by `isOwnedMediaUrl`).
 - Never give the agent Playwright tools that run code or touch files (`browser_evaluate`, `browser_run_code_unsafe`,
   `browser_file_upload`); keep `BROWSER_TOOL_ALLOWLIST` read-only.
 
