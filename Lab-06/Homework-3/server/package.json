@@ -12,7 +12,8 @@
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "verify:hw3": "tsx scripts/verify-hw3.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",

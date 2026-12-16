@@ -40,6 +40,10 @@ try {
     const next = nextFocusFixture();
     console.log(`[seed] next fixture to record live: matchday ${next.matchday}, ${next.home} vs ${next.away}`);
   }
+} catch (err) {
+  // One line, never the driver's error object (rule W11: it can carry connection details).
+  console.error(`[seed] failed: ${err instanceof Error ? err.message : 'unknown error'}`);
+  process.exitCode = 1;
 } finally {
   await disconnectDb();
 }
