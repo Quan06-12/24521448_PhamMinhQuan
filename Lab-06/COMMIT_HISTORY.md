@@ -16,7 +16,7 @@
 | 10 | `c33f584` | feat(lab6-ex0): add EvidencePostCard with aria-pressed actions and keyed PostStream |
 | 11 | `2826e69` | feat(lab6-ex0): add EvidenceUploadForm shell with native FormData and 5MB MIME guard |
 | 12 | `8c58eab` | feat(lab6-ex0): compose Sprint 1 feed layout with WCAG 2.2 AA global styles |
-| 13 | *(this commit)* | docs(lab6): add readme, rules, task decomposition, AI audit and commit history for EX0 |
+| 13 | `7935649` | docs(lab6): add readme, rules, task decomposition, AI audit and commit history for EX0 |
 
 Notes:
 - Commit 1's message says "TypeScript strict", but the current Vite template no longer enables `strict`;
@@ -82,8 +82,8 @@ Note: the first five EX2/EX3 commits were made close to the deadline and are lar
 | 9 | `ed4493c` | feat(lab6-hw1): publish posts or 24h stories from one form and sync Verify with optimistic rollback |
 | 10 | `3939b00` | test(lab6-hw1): cover feed reconcile, verify deltas, optimistic patch and story expiry |
 | 11 | `fbfcaa4` | test(lab6-hw1): add verify:hw1 script for ttl, story TTL, cross-purpose URLs and idempotent verify |
-| 12 | *(this commit)* | docs(lab6-hw1): add Homework 1 readme and record tasks, commits, slide drift and audit entries |
-| 13 | *(next)* | ci(lab6-hw1): run Homework 1 client and server gates in GitHub Actions |
+| 12 | `afb212e` | docs(lab6-hw1): add Homework 1 readme and record tasks, commits, slide drift and audit entries |
+| 13 | `09850cf` | ci(lab6-hw1): run Homework 1 client and server gates in GitHub Actions |
 
 Notes:
 - Between commits 5 and 7 the server published on `hw1-posts` while the client still listened on `posts`,
@@ -110,8 +110,8 @@ Notes:
 | 15 | `7d3c210` | fix(lab6-hw2): serialize approved patch writes to stop lost updates and hint exact source lines on no match |
 | 16 | `0348368` | fix(lab6-hw2): match browser-serialised void/self-closing tags, allow one corrected retry and log refused find text |
 | 17 | `2e77386` | fix(lab6-hw2): keep approved tool results across approval rounds (responseMessages) + regression test |
-| 18 | *(this commit)* | docs(lab6-hw2): add Homework 2 readme, root AGENTS.md and record tasks, commits, slide drift and audit entries |
-| 19 | *(next)* | ci(lab6-hw2): run Homework 2 typecheck, tests and secret scan in GitHub Actions |
+| 18 | `c33c03c` | docs(lab6-hw2): add Homework 2 readme, root AGENTS.md and record tasks, commits, slide drift and audit entries |
+| 19 | `9c371b2` | ci(lab6-hw2): run Homework 2 typecheck, tests and secret scan in GitHub Actions |
 
 Notes:
 - Planned commits 1 (scaffold) and 2 (`scan_env_secrets`) were run from `Homework-2` instead of
