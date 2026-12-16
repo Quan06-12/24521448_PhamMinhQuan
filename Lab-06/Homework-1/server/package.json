@@ -11,7 +11,8 @@
     "dev": "tsx watch --env-file=.env src/server.ts",
     "start": "tsx --env-file=.env src/server.ts",
     "typecheck": "tsc --noEmit",
-    "verify:sprint2": "tsx --env-file=.env scripts/verify-sprint2.ts"
+    "verify:sprint2": "tsx --env-file=.env scripts/verify-sprint2.ts",
+    "verify:hw1": "tsx --env-file=.env scripts/verify-hw1.ts"
   },
   "dependencies": {
     "cloudinary": "^2.11.0",
