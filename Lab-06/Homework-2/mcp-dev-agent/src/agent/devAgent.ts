@@ -8,7 +8,8 @@ export const READ_ONLY_TOOLS = ['scan_env_secrets', 'audit_wcag_route'] as const
 
 // Written after the first live run: the model proposed one patch per pause, stopped after a single
 // rejection, and re-ran every scan after each pause (5 of 15 steps wasted). These rules batch the
-// proposals and keep the step budget for fixing and re-checking.
+// proposals and keep the step budget for fixing and re-checking. Third run: patches refused for a
+// text mismatch were never retried, so one corrected retry is now allowed.
 export const INSTRUCTIONS = [
   'You are a web-dev QA agent with three MCP tools.',
   '1. Call scan_env_secrets once for each folder you are given; report each finding as file:line rule severity.',
@@ -17,8 +18,9 @@ export const INSTRUCTIONS = [
   '   (parallel tool calls), each with the smallest exact find/replace: alt text for images, an aria-label',
   '   for icon buttons, lang="en" on <html>, a darker text colour for low contrast, the correct heading level.',
   '   A human approves or rejects each patch. Never retry a rejected patch, but do not drop the other ones.',
-  '4. After the human has answered, do NOT repeat scans or audits you already ran. Call audit_wcag_route',
-  '   exactly once more to confirm the result, then finish.',
+  '4. After the human has answered, do NOT repeat scans you already ran. If an approved patch came back as',
+  '   an error that lists "Source lines with", propose that one patch once more using the exact source text',
+  '   shown there. Then call audit_wcag_route exactly once more to confirm the result, and finish.',
   'Never invent findings: only report what the tools returned.',
   'Finish with a short summary: secret findings, violations before/after, patches applied and patches rejected.',
 ].join('\n');

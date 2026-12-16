@@ -49,6 +49,14 @@ describe('propose_a11y_patch', () => {
     await expect(planA11yPatch(root, { ...input, find: '<img src="a.png" />' })).rejects.toThrow(/matched 0 times.*L3: <img src="a.png">/);
   });
 
+  it('accepts the browser-serialised form of a self-closing element and diffs the real source text', async () => {
+    await writeFile(path.join(root, 'card.html'), '<p>x</p>\n<img src="b.png" width="4" />\n<svg><circle r="7" /></svg>\n');
+    const img = await planA11yPatch(root, { file: 'card.html', find: '<img src="b.png" width="4">', replace: '<img src="b.png" width="4" alt="B">', reason: 'image-alt' });
+    expect(img.diff).toContain('-<img src="b.png" width="4" />');
+    const svg = await planA11yPatch(root, { file: 'card.html', find: '<svg><circle r="7"></circle></svg>', replace: '<svg aria-hidden="true"><circle r="7" /></svg>', reason: 'x' });
+    expect(svg.diff).toContain('-<svg><circle r="7" /></svg>');
+  });
+
   it('treats $ patterns in the replacement literally', async () => {
     await applyA11yPatch(root, { ...input, replace: '<img src="a.png" alt="$& cost">' });
     expect(await readFile(path.join(root, 'index.html'), 'utf8')).toContain('alt="$& cost"');

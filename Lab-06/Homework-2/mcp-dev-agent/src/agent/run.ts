@@ -34,7 +34,12 @@ async function preview(input: unknown): Promise<string> {
   try {
     return (await planA11yPatch(config.patchRoot, input as PatchInput)).diff;
   } catch (err) {
-    return `(the server will refuse this patch: ${err instanceof Error ? err.message : String(err)})`;
+    // Show what the model asked for, so a refused patch can be judged (and reported) from the log.
+    const { find, replace } = input as Partial<PatchInput>;
+    return (
+      `(the server will refuse this patch: ${err instanceof Error ? err.message : String(err)})\n` +
+      `  find:    ${JSON.stringify(find)}\n  replace: ${JSON.stringify(replace)}`
+    );
   }
 }
 

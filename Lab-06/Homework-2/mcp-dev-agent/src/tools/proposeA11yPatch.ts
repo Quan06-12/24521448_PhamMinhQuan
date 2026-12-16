@@ -40,6 +40,19 @@ function similarLines(source: string, find: string): string {
   return hits.length ? `. Source lines with "${tag}": ${hits.map((h) => `L${h.line}: ${h.text}`).join(' | ')}` : '';
 }
 
+// The audit reports HTML as the browser serialises it (<img ...>, <circle ...></circle>), while source
+// files often write the same element as <img ... /> or <circle ... />. These are the only rewrites
+// tried when the exact text is not found; a variant is used only if it matches exactly once, and the
+// diff shows the real source text, so the reviewer still approves exactly what will change.
+const VOID_TAGS = 'img|input|br|hr|meta|link|source|area|col|embed|track|wbr';
+export function sourceVariants(find: string): string[] {
+  const selfClose = (s: string) =>
+    s
+      .replace(new RegExp(`<(${VOID_TAGS})\\b([^<>]*?)\\s*\\/?>`, 'g'), '<$1$2 />')
+      .replace(/<([a-zA-Z][\w-]*)\b([^<>]*?)><\/\1>/g, '<$1$2 />');
+  return [...new Set([find, selfClose(find)])];
+}
+
 // Pure planning step: validates the request and builds the unified diff without writing anything.
 // Used by the tool and by the agent runner to show the diff on the approval prompt.
 export async function planA11yPatch(patchRoot: string, input: PatchInput): Promise<PatchPlan> {
@@ -49,12 +62,15 @@ export async function planA11yPatch(patchRoot: string, input: PatchInput): Promi
   if (input.find === input.replace) throw new Error('Refused: "find" and "replace" are identical');
 
   const before = await readFile(absolute, 'utf8');
-  const count = before.split(input.find).length - 1;
-  if (count !== 1) {
+  const occurrences = (text: string) => before.split(text).length - 1;
+  const count = occurrences(input.find);
+  // Exact text first; only if it is absent, the serialisation variants (each must also be unique).
+  const find = count === 1 ? input.find : count === 0 ? sourceVariants(input.find).find((v) => occurrences(v) === 1) : undefined;
+  if (!find) {
     throw new Error(`Refused: "find" must match exactly once (matched ${count} times)${count === 0 ? similarLines(before, input.find) : ''}`);
   }
 
-  const after = before.replace(input.find, () => input.replace); // function form: no $& / $1 surprises
+  const after = before.replace(find, () => input.replace); // function form: no $& / $1 surprises
   const file = toPosix(path.relative(patchRoot, absolute));
   const diff = createTwoFilesPatch(`a/${file}`, `b/${file}`, before, after, '', '', { context: 2 });
   return { absolute, file, before, after, diff };
