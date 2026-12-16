@@ -7,11 +7,13 @@ before changing code there.
 ## Repository
 - One folder per lab (`Lab-01` … `Lab-06`); each lab has its own README, `TASK_DECOMPOSITION.md`,
   `COMMIT_HISTORY.md`, `AI_FAILURE_AUDIT.md` and `project-rules.md`. Work only inside the lab you were asked about.
-- CI: `.github/workflows/lab6-ci.yml` (Lab 06 packages, including `Lab-06/Homework-2/mcp-dev-agent`).
+- CI: `.github/workflows/lab6-ci.yml` (Lab 06 packages, including `Lab-06/Homework-2/mcp-dev-agent`) and
+  `.github/workflows/ci.yml` (Lab 06 Homework 3 server + client, on push and pull request).
 
 ## Approved stack (Lab 06)
 - Frontend: React 19 (`createRoot`), TypeScript strict, Zod v4, Vite, Firebase v10+ modular SDK.
-- Backend: Express 5, Mongoose 8, Cloudinary signed direct upload, Multer ≥ 2.3.0.
+- Backend: Express 5, Mongoose 8 (Homework 3: Mongoose 9, see AUD-18), Cloudinary signed direct upload, Multer ≥ 2.3.0.
+- Observability: `@sentry/react` with `browserTracingIntegration()`, off when `VITE_SENTRY_DSN` is empty.
 - Agents: `@modelcontextprotocol/server` v2 (`registerTool`, stdio), AI SDK `ToolLoopAgent` with
   `stopWhen: isStepCount(15)` and `toolApproval: 'user-approval'` on every mutating tool.
 

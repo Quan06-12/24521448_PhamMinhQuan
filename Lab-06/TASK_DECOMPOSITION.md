@@ -12,6 +12,7 @@ How each exercise is split into tasks, files, commits and checks. Updated after 
 | EX3 (3.1, 3.2, Sprint 3) | 15, 16, 17, 27, 39 | 7 | 7 + docs | Completed |
 | HW1 (Media Social Platform) | 19, 30 | 11 | 11 + docs + CI | Completed |
 | HW2 (Web-Dev MCP Server & QA Agent) | 20, 26, 27, 29, 31 | 12 | 16 + docs + CI | Completed |
+| HW3 (Man Dan FC Tracker, CI/CD & Observability) | 21, 32 | 12 | 13 + docs | Completed |
 
 ---
 
@@ -229,4 +230,50 @@ proposes fixes that only run after a human approves the diff.
 | `toolApproval: { propose_a11y_patch: 'user-approval' }` | Pass (approval request instead of execution; file unchanged until approved) |
 | stdio logs only on stderr | Pass (test parses every stdout line as JSON-RPC) |
 | AGENTS.md at repository root | Pass (`/AGENTS.md`) |
+
+---
+
+## HW3 — Man Dan FC Streak Tracker, CI/CD & Observability
+
+### Goal
+A live dashboard for the fictional Man Dan FC: consecutive losing streak, position and its change, gap to the
+2nd-from-bottom place, league table, recent results and 24 h fan reaction stories; a `ci.yml` quality gate;
+Sentry error tracking and Core Web Vitals; a live URL with Lighthouse Accessibility ≥ 95.
+
+### Decisions (asked before building)
+- Reuse the HW1 stack (Express 5 + MongoDB + Pusher + Firebase Auth) instead of a client-only mock, so "real-time" is real.
+- Client on Vercel, API on Render, database on MongoDB Atlas M0 (all free without a card).
+- A separate `.github/workflows/ci.yml` (the spec's file name), next to `lab6-ci.yml`.
+
+### Tasks
+
+| # | Task | Files | Check | Commit |
+|---|---|---|---|---|
+| 1 | Server scaffold: env schema (`ADMIN_UIDS`, CORS list), port 5002, database `lab06_hw3`, Mongoose 9 | `server/package.json`, `src/config/env.ts`, `src/app.ts`, `src/server.ts`, `src/middleware/*` | typecheck, `npm audit` 0, `/api/health` | `b2d37cf` |
+| 2 | Pure league logic: streak (current/longest), table order, 2nd-from-bottom gap, position change | `src/lib/league.ts`, `__tests__/league.test.ts` | 15 Vitest tests | `3803617` |
+| 3 | Models with idempotency keys and TTL; deterministic demo season | `src/models/*`, `scripts/season.ts`, `scripts/seed.ts` | seed: 9th of 10, 4 defeats; 3 tests | `d8abc85` |
+| 4 | API v3: tracker, admin results (idempotent, 409 clash, delete), reactions; contract script | `src/routes/*`, `src/schemas/*`, `scripts/verify-hw3.ts` | `npm run verify:hw3` | `617956f` |
+| 5 | Change Streams → Pusher (whole summary, debounced; reaction deltas) | `src/changeStream.ts`, `src/server.ts` | Pusher debug console; live page update | `dddf14b` |
+| 6 | Client scaffold from HW1 (auth, styles, Sentry/Playwright deps) | `client/*` config, `firebase.ts`, `useAuth.ts`, `AuthDialog.tsx` | typecheck, lint | `5b1aa9e` |
+| 7 | Data layer: Zod schemas, API client, shared Pusher socket, refetch on focus, text helpers | `types/tracker.ts`, `lib/api.ts`, `lib/realtime.ts`, `lib/trackerText.ts`, `hooks/*` | 10 Vitest tests | `2f27f32` |
+| 8 | UI: streak hero, accessible table, recent results, reaction stories + form, admin panel | `App.tsx`, `components/*`, `styles/tracker.css` | manual run: 4 → 0 after a 0–0 draw | `91b0d38` |
+| 9 | Sentry: init, browser tracing, LCP/INP/CLS, ErrorBoundary | `lib/observability.ts`, `main.tsx`, `CrashScreen.tsx` | Sentry issue + pageload trace | `e9ef845` |
+| 10 | Playwright E2E + axe on the production build with a mocked API | `playwright.config.ts`, `e2e/*` | 10/10 (desktop + mobile) | `b6e06a6` |
+| 11 | `ci.yml`: server and client jobs on push and pull_request | `.github/workflows/ci.yml` | GitHub Actions | `a05f523` |
+| 12 | Fixes from live runs: Pusher socket in StrictMode, stale reactions error | `lib/realtime.ts`, `hooks/useReactions.ts` | console clean; error gone after refocus | `e11e8e7`, `3426371` |
+| 13 | Deploy: Atlas, Render, Vercel, Firebase authorized domain; Lighthouse | dashboards (no code) | live URL, Lighthouse | – |
+| 14 | Docs | `Homework-3/README.md`, this file, `COMMIT_HISTORY.md`, `AI_FAILURE_AUDIT.md`, `AGENTS.md`, READMEs | – | docs commit |
+
+### Verification against the HW3 spec (slides 21, 32)
+
+| Criterion | Result |
+|---|---|
+| Real-time consecutive losing-streak counter | Pass (Change Stream → Pusher; streak 4 → 0 after a recorded draw) |
+| 2nd-from-bottom standings delta | Pass (gap, position and change since the last match; unit-tested) |
+| Post-match fan reaction stories | Pass (24 h TTL; appeared live in a second, signed-out window) |
+| `ci.yml`: tsc, ESLint, Vitest streak-edge tests, headless Playwright E2E on every PR | Pass (`on: push, pull_request`) |
+| `@sentry/react` + `browserTracingIntegration()` + LCP, INP, CLS | Pass (issue with trace; LCP 376 ms, CLS 0.1 on a pageload) |
+| Live URL | Pass (Vercel + Render + Atlas) |
+| WCAG 2.2 AA, Lighthouse ≥ 95 | Pass (Accessibility 100 on the live URL; axe 0 violations) |
+| Architecture README, `.env.example`, verified AI_FAILURE_AUDIT | Pass |
 

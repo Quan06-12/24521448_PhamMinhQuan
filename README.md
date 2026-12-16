@@ -34,7 +34,7 @@ and project rules next to the code.
 | [Lab 03](Lab-03) | Production React 19, Fiber Hooks & Concurrent UI | Studio Drum Kit · 88-Key Piano & FIFO Sequencer · PUBG Championship & Airdrop Arena (+ Bonus state machine) | [README](Lab-03/README.md) · [Tasks](Lab-03/TASK_DECOMPOSITION.md) · [AI audit](Lab-03/AI_FAILURE_AUDIT.md) |
 | [Lab 04](Lab-04) | Multi-Route SPA, Context Form Engine & Full-Stack React 19 | Photo & Evidence Gallery · Full-Stack Card-Swipe Deck · Fair-Play Appeal Tribunal | [README](Lab-04/README.md) · [Tasks](Lab-04/TASK_DECOMPOSITION.md) · [AI audit](Lab-04/AI_FAILURE_AUDIT.md) |
 | [Lab 05](Lab-05) | Pure Reducer Architecture, Short-Video Reels, Real-Time & Agentic Web | Telemetry Reels Platform · Agentic WebMCP Copilot · Multi-Room Real-Time Chat & Deploy | [README](Lab-05/README.md) · [Tasks](Lab-05/TASK_DECOMPOSITION.md) · [AI audit](Lab-05/AI_FAILURE_AUDIT.md) |
-| [Lab 06](Lab-06) | Media Social Architecture, AI Agents for Web Dev & 2026 Career Readiness | Media Social Platform ✅ · Web-Dev MCP Server & QA Agent ✅ · Man Dan FC Tracker, CI/CD & Observability | [README](Lab-06/README.md) · [Tasks](Lab-06/TASK_DECOMPOSITION.md) · [AI audit](Lab-06/AI_FAILURE_AUDIT.md) · [AGENTS.md](Lab-06/AGENTS.md) · [HW2](Lab-06/Homework-2/README.md) |
+| [Lab 06](Lab-06) | Media Social Architecture, AI Agents for Web Dev & 2026 Career Readiness | Media Social Platform ✅ · Web-Dev MCP Server & QA Agent ✅ · Man Dan FC Tracker, CI/CD & Observability ✅ | [README](Lab-06/README.md) · [Tasks](Lab-06/TASK_DECOMPOSITION.md) · [AI audit](Lab-06/AI_FAILURE_AUDIT.md) · [AGENTS.md](Lab-06/AGENTS.md) · [HW2](Lab-06/Homework-2/README.md) · [HW3](Lab-06/Homework-3/README.md) |
 
 ## Lab 06 at a glance
 
@@ -45,9 +45,12 @@ and project rules next to the code.
 - **Homework 2 (completed):** MCP server v2 with `scan_env_secrets`, `audit_wcag_route` and an approval-gated
   `propose_a11y_patch`, driven by a ToolLoopAgent with `isStepCount(15)` — see
   [Lab-06/Homework-2](Lab-06/Homework-2/README.md).
-- **Homework 3:** in progress.
+- **Homework 3 (completed):** live Man Dan FC losing-streak and 2nd-from-bottom tracker with fan reaction
+  stories, `ci.yml` quality gate, Sentry errors + Core Web Vitals, deployed on Vercel + Render + Atlas —
+  see [Lab-06/Homework-3](Lab-06/Homework-3/README.md) and the [live app](https://24521448-pham-minh-quan-6vlh.vercel.app).
 - **CI:** [`.github/workflows/lab6-ci.yml`](.github/workflows/lab6-ci.yml) runs lint, typecheck, Vitest,
-  Playwright, the HW2 agent safety tests and secret scans on every push touching `Lab-06/`.
+  Playwright, the HW2 agent safety tests and secret scans on every push touching `Lab-06/`;
+  [`.github/workflows/ci.yml`](.github/workflows/ci.yml) is the HW3 quality gate (push and pull request).
 
 ## AI-Assisted Development
 

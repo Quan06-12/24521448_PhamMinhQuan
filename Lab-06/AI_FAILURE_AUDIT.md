@@ -3,7 +3,8 @@
 - **Student:** Pham Minh Quan — **Student ID:** 24521448
 - **Stack checked against:** React 19, TypeScript strict, Zod v4, Vite, Firebase v10+ modular SDK, Pusher
   (EX1–EX3 add Express 5, Mongoose 8, Cloudinary, MCP server v2, AI SDK, Playwright; HW1 reuses the EX stack;
-  HW2 adds `@modelcontextprotocol/server` 2.5, AI SDK 7.1 `ToolLoopAgent`, `@ai-sdk/google`, Playwright 1.66 + axe-core)
+  HW2 adds `@modelcontextprotocol/server` 2.5, AI SDK 7.1 `ToolLoopAgent`, `@ai-sdk/google`, Playwright 1.66 + axe-core;
+  HW3 adds Mongoose 9, `@sentry/react` 11, `web-vitals` 6, Vercel, Render and MongoDB Atlas)
 - **Rule (kept from Lab 04/05):** only mistakes an AI tool actually produced are logged in Section 3.
   Slide 28's five patterns are a *watchlist* with re-runnable checks; they move into the incident log only
   when an AI tool really generates them. Problems found in the lab slides themselves are listed in Section 2.
@@ -24,6 +25,7 @@
 | W10 | *Added:* Mongoose 5 legacy flags / callbacks (High) | grep | Pass |
 | W11 | *Added:* secrets printed to logs or diagnostics (Critical) | review scripts; only `message`/status printed | Pass after AUD-06 and AUD-14 fixes |
 | W12 | *Added:* non-JSON-RPC output on an MCP server's stdout (High, slide 28 challenge C) | `mcpServer.test.ts` parses every stdout line | Pass (HW2) |
+| W13 | *Added:* dependency with a known high/critical advisory (Critical) | `npm audit --audit-level=high --omit=dev` in `ci.yml` | Pass after AUD-18 fix (HW3 server and client: 0) |
 
 Run from `Lab-06/Exercises` in Git Bash; every command must print `0`:
 
@@ -44,6 +46,9 @@ Homework 1: the same commands run from `Lab-06/Homework-1` all print `0` (W9 aft
 
 Homework 2: W2, W3, W7 and W11 are checked by `npm test` in `Homework-2/mcp-dev-agent` (27/27) and by
 `npm run scan -- client/src server/src client/dist` (exit 0; the only finding is the allow-listed Firebase web key).
+
+Homework 3: W7, W10 and W13 are run by `.github/workflows/ci.yml` (`npm audit`) and the commands above from
+`Lab-06/Homework-3`; `npm run verify:hw3` checks the API contract (auth, validation, idempotent burst, clean-up).
 
 Note on W6: the first version of this command also matched the comment in `client/src/lib/firebase.ts`
 ("no firebase/compat and no namespaced firebase.auth()") and printed `1`, not `0`; comment lines are now
@@ -66,6 +71,12 @@ excluded, so only real imports or calls are counted.
 | SD-11 | 27 | `model: 'anthropic/claude-3-5-sonnet-20241022'` as a string resolves through the Vercel AI Gateway (needs a gateway key); tools are named `scanSecrets` / `auditWcag` / `applyPatch`, not the slide 20 names | Provider object `google(GEMINI_MODEL)` from `@ai-sdk/google`; tools and `toolApproval` key use the slide 20 names |
 | SD-12 | 17 vs 20, 27, 29 | Sprint 3 says `isStepCount(20)`; HW2 spec and contracts say `isStepCount(15)` | 15 (HW2 spec) |
 | SD-13 | 20 | "AST scanner": TypeScript 7 (native) no longer ships the JavaScript compiler API that older AST examples use | `@babel/parser` with the `typescript` and `jsx` plugins |
+| SD-14 | 32 | `setup-node` with `node-version: 20`; Node 20 reached end of life in April 2026 | Node 24 in `ci.yml` and on Render (`NODE_VERSION=24`) |
+| SD-15 | 32 | One job running `npm ci` / `npm run typecheck` at the repository root, which has no `package.json` (one package per lab folder) | Two jobs with `working-directory` (`Homework-3/server`, `Homework-3/client`) and per-package lock-file caches |
+| SD-16 | 32 | `npx playwright install --with-deps` downloads every browser | `npx playwright install --with-deps chromium` (the E2E projects use Chromium only) |
+| SD-17 | 32 | `trackCoreWebVitals` calls `Sentry.setMeasurement(name, value, 'millisecond')` for every metric: CLS has no unit, and a measurement only attaches to a span that is still active, while CLS and INP are final only when the tab is hidden | `web-vitals` `onLCP/onINP/onCLS` → `Sentry.metrics.distribution('web_vital.*')` with unit `none` for CLS; `browserTracingIntegration()` in `@sentry/react` 11 already adds LCP/CLS/INP to the page-load span |
+| SD-18 | 32 | `tracePropagationTargets` lists `localhost` and a fixed `api.s3t-lab6.uit.edu.vn`; trace headers on cross-origin calls also need the API to allow them, or every call fails its CORS preflight | Target is the configured API URL only; the server's CORS `allowedHeaders` includes `sentry-trace` and `baggage` |
+| SD-19 | 6, 21 | Lab stack says Mongoose 8, whose MongoDB driver 6.x has critical advisories (GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm) with no fixed 8.x release | HW3 server uses Mongoose 9.13 (driver 7.9+); HW1/EX servers still on 8 (see AUD-18) |
 
 ## 3. Incident log (observed)
 
@@ -90,6 +101,13 @@ Tool for all entries: Claude (chat assistant).
 | AUD-15 | HW2 runner + patch tool | Approved patches for the same file ran in parallel; each read the old file and the last write won (lost update) | High | `7d3c210` (serialized write queue + test) | Fixed |
 | AUD-16 | HW2 runner | After a second approval pause the run crashed with `Tool results are missing for tool calls …` | High | `2e77386` (`result.responseMessages` + 3-round regression test) | Fixed |
 | AUD-17 | HW2 demo instructions | Said `npm run sandbox` keeps running; it copies the fixture and exits (`npm run serve` is the server) | Low | corrected in the next message, before the commands were used | Fixed |
+| AUD-18 | HW3 commit 1 | Shipped the server with Mongoose 8 without running `npm audit`; `npm ci` then reported 2 critical advisories in its MongoDB driver | High | Mongoose 9 before commit 1 was made; `npm audit` gate in `ci.yml` | Fixed (HW3); HW1/EX open |
+| AUD-19 | HW3 disk check | A PowerShell command printed two different tables in one pipeline, so the second table (node_modules sizes) came out as empty rows | Low | re-issued with `Format-Table` | Fixed |
+| AUD-20 | HW3 Render check | Put the URLs and the expected result on one line; the description was copied into the address bar and the API answered 404 | Low | URLs re-sent alone in code blocks | Fixed |
+| AUD-21 | HW3 client `realtime.ts` | The shared Pusher socket closed as soon as its subscriber count hit 0; React StrictMode's unmount/remount aborted it mid-handshake ("WebSocket is closed before the connection is established") | Medium | `e11e8e7` (1 s grace period before closing) | Fixed |
+| AUD-22 | HW3 client `useReactions` | A failed first reactions load left "Could not load reactions." on screen for good, even while live reactions arrived; unlike `useTracker` it never refetched | Medium | `3426371` (refetch on focus and on reconnect) | Fixed |
+| AUD-23 | HW3 client `ReactionStories` | Story cards said "MD 8 vs Hanoi Harbour" for an away match (the form said "at") | Low | fixed before commit 8 (`vs` / `at` by venue) | Fixed |
+| AUD-24 | HW3 Sentry instructions | Sent the user to "Insights → Frontend"; this Sentry account's navigation has no Insights item (traces are under Explore) | Low | re-issued: open the trace from the issue, or Explore → Traces | Fixed |
 
 ### AUD-01 – Wrong claim about the Vite template
 1. **Prompt:** "Scaffold the Lab 6 client with React 19 and TypeScript strict."
@@ -228,6 +246,36 @@ Tool for all entries: Claude (chat assistant).
    copies `fixtures/broken-page` to `.sandbox/` and exits.
 4. **Verified fix:** Corrected in the next message (`npm run sandbox` then `npm run serve`) before it was run.
 
+### AUD-18 – Mongoose 8 with a vulnerable MongoDB driver
+1. **Prompt:** "Commit 1: scaffold the HW3 server from HW1."
+2. **Faulty output:** `package.json` with `mongoose ^8.24.13` and a lock file, sent without an audit; the user's
+   `npm ci` printed `2 critical severity vulnerabilities`.
+3. **Root cause:** The HW1 dependency set was reused as "known good" and `npm audit` was not part of the check
+   list. Mongoose 8 pins the MongoDB driver to 6.x; GHSA-qmhq-mh7j-xr7c (SRV records can redirect a
+   `mongodb+srv://` connection) and GHSA-77w5-j825-v4qm are fixed only in driver 7.8/7.9, which needs Mongoose 9.
+4. **Verified fix:** `mongoose ^9.13.6` (typecheck, 18/18 tests and an HTTP smoke test unchanged), `npm audit`
+   0 on the user's machine, and `npm audit --audit-level=high --omit=dev` added to both `ci.yml` jobs.
+   HW1 and the exercises still use Mongoose 8 and carry the same advisory.
+
+### AUD-21 – Pusher socket aborted by StrictMode remounts
+1. **Prompt:** "Share one Pusher connection between the tracker and the reactions hooks."
+2. **Faulty output:** `subscribe()` disconnected the shared client the moment the last subscriber left. In
+   development React mounts, unmounts and remounts every effect, so each page load opened a socket, closed it
+   during the handshake and opened another; the console showed a WebSocket warning.
+3. **Root cause:** Reference counting without considering an immediate re-subscribe.
+4. **Verified fix:** Closing waits 1 s and is cancelled by a new subscriber; the warning is gone and live
+   updates still arrive.
+
+### AUD-22 – Stale error in fan reactions
+1. **Prompt:** "Add the reactions hook like the tracker hook."
+2. **Faulty output:** On the live site the first reactions request failed (API asleep / CORS not set yet);
+   the card list showed "Could not load reactions." next to a reaction that had just arrived over Pusher.
+3. **Root cause:** `useReactions` loaded once on mount; the refetch on focus and on `online` that `useTracker`
+   has was left out.
+4. **Verified fix:** Same refetch triggers as `useTracker`; a successful reload clears the error, and the message
+   now says new reactions still appear live. Vitest 10/10 and Playwright 10/10; the error was gone on the live
+   site after the next deploy.
+
 ## 4. Agent run findings (Gemini `gemini-3.5-flash-lite` inside the HW2 agent)
 
 These came from the QA agent's own model during live runs, not from the coding assistant.
@@ -239,7 +287,7 @@ These came from the QA agent's own model during live runs, not from the coding a
 | RUN-03 | Proposed the `image-alt` patch again after the human rejected it (one run, before the final fixes) | Instructions say "never retry a rejected patch"; the repeat was still gated by approval. Not seen in the final runs | Watch |
 | RUN-04 | Gave the same icon button different labels in two runs (`"Close dialog"`, `"Delete evidence"`) because the page does not say what it does | Not a bug: the reviewer sees the diff and decides | By design |
 
-## 5. Operational issue (not an AI incident)
+## 5. Operational issues (not AI incidents)
 
 ### OPS-01 – Cloudinary product environment denied every action
 - **Symptom:** Signed browser upload and server-side SDK upload both returned
@@ -249,3 +297,12 @@ These came from the QA agent's own model during live runs, not from the coding a
   Signature*, not 403), so the block came from the product environment's role-based permissions.
 - **Fix:** Switched `server/.env` to a Cloudinary product environment whose key can create assets. No code
   change; afterwards Sprint 2 passed end to end and `verify:sprint2` returned 15/15.
+
+### OPS-02 – Local MongoDB refused to build indexes (disk full)
+- **Symptom:** `npm run seed` for HW3 failed with `OutOfDiskSpace` (code 14031): "available disk space of
+  267657216 bytes is less than required minimum of 524288000".
+- **Diagnosis:** The local MongoDB runs on drive C:, which had 0.24 GB free; MongoDB needs 500 MB free to build
+  an index. Not a code problem.
+- **Fix:** Removed `node_modules` of the submitted Lab 03–05 packages and the npm cache (5.31 GB free), then moved
+  HW3 to MongoDB Atlas M0, which the Render deployment needs anyway. The seed then gave the expected table.
+

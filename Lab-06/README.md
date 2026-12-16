@@ -20,7 +20,7 @@ Lab-06/
 │   └── e2e/              # Playwright + axe-core tests (EX3)
 ├── Homework-1/            # Media social platform (stories, signed upload, verify)
 ├── Homework-2/            # mcp-dev-agent: MCP server v2 (3 tools) + bounded QA agent
-├── Homework-3/
+├── Homework-3/            # Man Dan FC tracker: server (Express 5 + Mongoose 9) + client (React 19, Sentry, Playwright)
 ├── AGENTS.md
 ├── SKILLS_2026.md
 ├── .env.example
@@ -56,7 +56,7 @@ Folders marked for EX1–EX3 are created when those exercises start.
 |---|---|---|
 | Homework 1 | #JusticeForHimassTanVuu Media Social Platform – stories carousel (24 h TTL), signed post/story upload, server-backed Verify ([README](Homework-1/README.md)) | Completed |
 | Homework 2 | Custom Web-Dev MCP Server & QA Agent – `scan_env_secrets`, `audit_wcag_route`, approval-gated `propose_a11y_patch`, ToolLoopAgent with `isStepCount(15)` ([README](Homework-2/README.md)) | Completed |
-| Homework 3 | Man Dan FC Streak Tracker, CI/CD & Observability | Not started |
+| Homework 3 | Man Dan FC Streak Tracker, CI/CD & Observability – live losing streak, 2nd-from-bottom gap, fan reaction stories, `ci.yml`, Sentry RUM, Lighthouse Accessibility 100 ([README](Homework-3/README.md), [live](https://24521448-pham-minh-quan-6vlh.vercel.app)) | Completed |
 
 ## Run
 

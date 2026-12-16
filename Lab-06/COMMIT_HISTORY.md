@@ -124,3 +124,31 @@ Notes:
 - Commit 17 was first made with scope `hw2` and amended to `lab6-hw2` before pushing (`e6bfc10` → `2e77386`).
 - Commits 14–17 were found by the live agent runs, not by the unit tests; each one adds a test for the case
   (batching rules are instructions, so they were checked in the next live run instead).
+
+## Homework 3 (Man Dan FC Streak Tracker, CI/CD & Observability)
+
+| # | Commit | Change |
+| --- | --- | --- |
+| 1 | `b2d37cf` | chore(lab6-hw3): scaffold Homework-3 server on port 5002 with lab06_hw3, admin uids and Mongoose 9 (patched MongoDB driver) |
+| 2 | `3803617` | feat(lab6-hw3): add pure league logic for losing streak, standings and 2nd-from-bottom gap with streak-edge tests |
+| 3 | `d8abc85` | feat(lab6-hw3): add Match and Reaction models with idempotency keys and TTL plus deterministic demo season seed |
+| 4 | `617956f` | feat(lab6-hw3): add v3 tracker, admin result and fan reaction routes with idempotent writes and verify script |
+| 5 | `dddf14b` | feat(lab6-hw3): push rebuilt tracker summary and reaction deltas from Change Streams over Pusher |
+| 6 | `5b1aa9e` | chore(lab6-hw3): scaffold tracker client from HW1 with Firebase auth, Sentry and Playwright dependencies |
+| 7 | `2f27f32` | feat(lab6-hw3): add Zod-validated tracker data layer with shared Pusher connection, refetch on focus and text helpers |
+| 8 | `91b0d38` | feat(lab6-hw3): add live streak hero, accessible league table, recent results, fan reaction stories and admin result panel |
+| 9 | `e9ef845` | feat(lab6-hw3): add Sentry error tracking, browser tracing and Core Web Vitals reporting with an error boundary |
+| 10 | `b6e06a6` | test(lab6-hw3): add Playwright E2E for streak edges, live refetch, expiring reactions, API failure and axe WCAG 2.2 AA |
+| 11 | `a05f523` | ci(lab6-hw3): add ci.yml running server streak tests and client typecheck, lint, Vitest and Playwright E2E |
+| 12 | `e11e8e7` | fix(lab6-hw3): defer closing the shared Pusher socket so StrictMode remounts reuse it instead of aborting the handshake |
+| 13 | `3426371` | fix(lab6-hw3): reload fan reactions on focus and reconnect so a failed first load does not leave a stale error |
+| 14 | *(this commit)* | docs(lab6-hw3): add Homework 3 readme and record tasks, commits, slide drift and audit entries |
+
+Notes:
+- Commit 1 was first prepared with Mongoose 8; `npm ci` reported 2 critical advisories in the MongoDB driver, so
+  Mongoose 9 went into the same commit before it was made (AUD-18).
+- Commit 3 was made while `npm run seed` failed with `OutOfDiskSpace` on the local MongoDB (disk C: had 0.24 GB
+  free); the code was unchanged, the seed ran after space was freed (operational issue, section 5).
+- Commit 4 also changes `scripts/seed.ts` (committed in 3) to print one line instead of the driver's error object.
+- Commits 12 and 13 fix bugs found in the live runs, not by the tests (AUD-21, AUD-22).
+- Deployment is configuration on Vercel, Render and Atlas, so it has no commit; settings are in `Homework-3/README.md`.

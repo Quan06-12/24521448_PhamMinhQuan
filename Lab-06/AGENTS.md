@@ -14,11 +14,17 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 | `Homework-1/server` | HW1 API on port 5001: sign (post/story, ttl), posts + verify, 24 h stories (TTL) | `npm run dev`, `npm run typecheck`, `npm run verify:hw1` |
 | `Homework-1/client` | HW1 client: stories carousel, post/story upload, server-backed Verify | `npm run dev`, `npm run build`, `npm run lint`, `npm test` |
 | `Homework-2/mcp-dev-agent` | HW2 MCP server (`scan_env_secrets`, `audit_wcag_route`, `propose_a11y_patch`) + bounded QA agent | `npm run typecheck`, `npm test`, `npm run scan`, `npm run server` (stdio), `npm run agent` |
+| `Homework-3/server` | HW3 tracker API: streak/table logic, admin results, fan reactions, Change Streams → Pusher | `npm run dev`, `npm run typecheck`, `npm test`, `npm run seed`, `npm run verify:hw3` |
+| `Homework-3/client` | HW3 tracker UI with Sentry RUM | `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run e2e` |
 
 ## Always
 - Run the package's checks before finishing: client `npm run build && npm run lint && npm test`;
   server `npm run typecheck`; mcp-audit-server, agent and `Homework-2/mcp-dev-agent` `npm run typecheck && npm test`;
-  e2e `npm test`.
+  e2e `npm test`; `Homework-3/server` `npm run typecheck && npm test`; `Homework-3/client`
+  `npm run typecheck && npm run lint && npm test && npm run e2e`.
+- Run `npm audit` after adding or upgrading a dependency; a high or critical advisory blocks the change (HW3 CI checks it).
+- HW3: compute the table and streak from stored results (`league.ts`), never keep counters; every write carries a
+  `clientRequestId` so a double-click or retry cannot create a second result.
 - Keep TypeScript strict. No `any`, no `!` on DOM lookups, `import type` for types.
 - Parse every network payload with Zod (`safeParse`) before it reaches state or the database.
 - Use semantic, labelled elements: `<button>` with `aria-pressed`/`aria-label`, `<label htmlFor>` + `useId`.
@@ -32,6 +38,8 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
 - Never put a secret in `VITE_*` variables or client code; never commit `.env`, `.env.local`,
   `*service-account*.json`.
 - Never print error objects from SDKs (they can contain credentials); log `message` and status only.
+- Never let Sentry send events from CI or Playwright runs (leave `VITE_SENTRY_DSN` empty there) or attach trace
+  headers to hosts other than our API.
 - Never run an agent loop without `stopWhen` (HW2: `isStepCount(15)` across all approval rounds), and never give it a
   mutating tool without `needsApproval` / `toolApproval: 'user-approval'`.
 - Never edit files outside `Exercises/client/src` from the EX2 agent (`applyPatch` refuses it), or outside
@@ -44,5 +52,5 @@ Human rules live in `project-rules.md`; this file is the short, machine-oriented
   `browser_file_upload`); keep `BROWSER_TOOL_ALLOWLIST` read-only.
 
 ## Definition of done
-Build, lint, tests and typecheck green in CI (`.github/workflows/lab6-ci.yml`), docs updated
+Build, lint, tests and typecheck green in CI (`.github/workflows/lab6-ci.yml`; HW3 also `.github/workflows/ci.yml`), docs updated
 (`TASK_DECOMPOSITION.md`, `COMMIT_HISTORY.md`, `AI_FAILURE_AUDIT.md`).
