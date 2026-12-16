@@ -4,8 +4,9 @@ import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { mediaRouter } from './routes/media.js';
 import { postsRouter } from './routes/posts.js';
+import { storiesRouter } from './routes/stories.js';
 
-// Builds the Express 5 app without listening, so tests can import it (EX3).
+// Builds the Express 5 app without listening, so tests can import it.
 export function createApp() {
   const app = express();
 
@@ -33,6 +34,7 @@ export function createApp() {
 
   app.use('/api/v2/media', mediaRouter);
   app.use('/api/v2/posts', postsRouter);
+  app.use('/api/v2/stories', storiesRouter);
 
   app.use(notFound);
   app.use(errorHandler);
