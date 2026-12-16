@@ -1,0 +1,79 @@
+import { randomBytes } from 'node:crypto';
+import readline from 'node:readline/promises';
+import { google } from '@ai-sdk/google';
+import type { ModelMessage } from 'ai';
+import { loadConfig } from '../config.js';
+import { planA11yPatch, type PatchInput } from '../tools/proposeA11yPatch.js';
+import { createDevAgent, MAX_STEPS } from './devAgent.js';
+import { connectDevServer } from './mcpClient.js';
+
+// HW2 runner: our MCP server over stdio + Gemini + a human approval prompt for every patch.
+const MODEL = process.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash';
+const APP_URL = process.env['APP_URL'] ?? 'http://127.0.0.1:5180/';
+
+if (!process.env['GOOGLE_GENERATIVE_AI_API_KEY']) {
+  console.error('Set GOOGLE_GENERATIVE_AI_API_KEY in .env (https://aistudio.google.com/apikey)');
+  process.exit(1);
+}
+
+const config = loadConfig();
+const client = await connectDevServer();
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const approvalSecret = randomBytes(32); // one secret per run: approvals from another run are rejected
+
+const task =
+  process.argv.slice(2).join(' ') ||
+  `Scan "client/src", "client/dist" and "server/src" for exposed secrets. ` +
+    `Then audit ${APP_URL} for WCAG 2.2 AA violations and fix them in "index.html" with propose_a11y_patch, ` +
+    `then audit ${APP_URL} again.`;
+const messages: ModelMessage[] = [{ role: 'user', content: task }];
+
+// Shows exactly what the patch would change before the human decides (plan only, nothing written).
+async function preview(input: unknown): Promise<string> {
+  try {
+    return (await planA11yPatch(config.patchRoot, input as PatchInput)).diff;
+  } catch (err) {
+    return `(the server will refuse this patch: ${err instanceof Error ? err.message : String(err)})`;
+  }
+}
+
+let used = 0;
+try {
+  const tools = await client.tools();
+  console.log(`[agent] model=${MODEL} tools=${Object.keys(tools).join(', ')} | step budget ${MAX_STEPS}`);
+
+  // Each round runs until the model finishes, the budget is spent, or a patch needs approval.
+  while (used < MAX_STEPS) {
+    const agent = createDevAgent(google(MODEL), tools, { maxSteps: MAX_STEPS - used, approvalSecret });
+    const result = await agent.generate({ messages });
+    messages.push(...result.response.messages);
+    used += result.steps.length;
+    const calls = result.steps.flatMap((s) => s.toolCalls.map((c) => c.toolName));
+    console.log(`\n[agent] steps used ${used}/${MAX_STEPS}; tools called: ${calls.join(', ') || 'none'}`);
+
+    const approvals = result.content.filter((part) => part.type === 'tool-approval-request');
+    if (approvals.length === 0) {
+      console.log(`\n${result.text}`);
+      break;
+    }
+
+    const responses = [];
+    for (const request of approvals) {
+      const input = request.toolCall.input as Partial<PatchInput>;
+      console.log(`\n=== ${request.toolCall.toolName} wants to change ${input.file ?? '?'} (${input.reason ?? 'no reason given'})`);
+      console.log(await preview(request.toolCall.input));
+      const answer = (await rl.question('Apply this patch? (y/N) ')).trim().toLowerCase();
+      responses.push({
+        type: 'tool-approval-response' as const,
+        approvalId: request.approvalId,
+        approved: answer === 'y',
+        ...(answer === 'y' ? {} : { reason: 'Rejected by the human reviewer' }),
+      });
+    }
+    messages.push({ role: 'tool', content: responses });
+  }
+  if (used >= MAX_STEPS) console.log(`\n[agent] stopped: step budget of ${MAX_STEPS} reached`);
+} finally {
+  rl.close();
+  await client.close();
+}
