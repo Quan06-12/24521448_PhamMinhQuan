@@ -76,7 +76,7 @@ describe('HW2 dev agent governance', () => {
 
       const messages: ModelMessage[] = [
         { role: 'user', content: 'fix it' },
-        ...first.response.messages,
+        ...first.responseMessages,
         { role: 'tool', content: [{ type: 'tool-approval-response', approvalId: request.approvalId, approved }] },
       ];
       await createDevAgent(model, fakeTools(log), { approvalSecret: secret }).generate({ messages });
@@ -93,12 +93,35 @@ describe('HW2 dev agent governance', () => {
 
     const messages: ModelMessage[] = [
       { role: 'user', content: 'fix it' },
-      ...first.response.messages,
+      ...first.responseMessages,
       { role: 'tool', content: [{ type: 'tool-approval-response', approvalId: request.approvalId, approved: true }] },
     ];
     const other = createDevAgent(model, fakeTools(log), { approvalSecret: new Uint8Array(32).fill(2) });
     await expect(other.generate({ messages })).rejects.toThrow();
     expect(log).toEqual([]);
+  });
+
+  it('keeps every tool result across several approval pauses (no MissingToolResultsError)', async () => {
+    const log: string[] = [];
+    const model = scriptedModel([patchCall, patchCall, { text: 'done' }]);
+    const secret = new Uint8Array(32).fill(9);
+    const messages: ModelMessage[] = [{ role: 'user', content: 'fix it' }];
+    let text = '';
+    for (let round = 0; round < 3; round++) {
+      const result = await createDevAgent(model, fakeTools(log), { approvalSecret: secret }).generate({ messages });
+      messages.push(...result.responseMessages);
+      const approvals = result.content.filter((p) => p.type === 'tool-approval-request');
+      if (approvals.length === 0) {
+        text = result.text;
+        break;
+      }
+      messages.push({
+        role: 'tool',
+        content: approvals.map((a) => ({ type: 'tool-approval-response' as const, approvalId: a.approvalId, approved: true })),
+      });
+    }
+    expect(text).toBe('done');
+    expect(log).toEqual(['patched index.html', 'patched index.html']);
   });
 
   it('stops after 15 steps even if the model never stops calling read-only tools', async () => {

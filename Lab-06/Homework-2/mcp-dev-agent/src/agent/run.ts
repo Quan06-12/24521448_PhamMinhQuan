@@ -52,7 +52,9 @@ try {
   while (used < MAX_STEPS) {
     const agent = createDevAgent(google(MODEL), tools, { maxSteps: MAX_STEPS - used, approvalSecret });
     const result = await agent.generate({ messages });
-    messages.push(...result.response.messages);
+    // responseMessages = tool results of the approvals resumed in this round + every step's messages.
+    // (result.response.messages is only the LAST step: using it lost tool results -> MissingToolResultsError.)
+    messages.push(...result.responseMessages);
     used += result.steps.length;
     const calls = result.steps.flatMap((s) => s.toolCalls.map((c) => c.toolName));
     console.log(`\n[agent] steps used ${used}/${MAX_STEPS}; tools called: ${calls.join(', ') || 'none'}`);
