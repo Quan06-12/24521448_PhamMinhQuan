@@ -76,7 +76,7 @@ excluded, so only real imports or calls are counted.
 | SD-16 | 32 | `npx playwright install --with-deps` downloads every browser | `npx playwright install --with-deps chromium` (the E2E projects use Chromium only) |
 | SD-17 | 32 | `trackCoreWebVitals` calls `Sentry.setMeasurement(name, value, 'millisecond')` for every metric: CLS has no unit, and a measurement only attaches to a span that is still active, while CLS and INP are final only when the tab is hidden | `web-vitals` `onLCP/onINP/onCLS` → `Sentry.metrics.distribution('web_vital.*')` with unit `none` for CLS; `browserTracingIntegration()` in `@sentry/react` 11 already adds LCP/CLS/INP to the page-load span |
 | SD-18 | 32 | `tracePropagationTargets` lists `localhost` and a fixed `api.s3t-lab6.uit.edu.vn`; trace headers on cross-origin calls also need the API to allow them, or every call fails its CORS preflight | Target is the configured API URL only; the server's CORS `allowedHeaders` includes `sentry-trace` and `baggage` |
-| SD-19 | 6, 21 | Lab stack says Mongoose 8, whose MongoDB driver 6.x has critical advisories (GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm) with no fixed 8.x release | HW3 server uses Mongoose 9.13 (driver 7.9+); HW1/EX servers still on 8 (see AUD-18) |
+| SD-19 | 6, 21 | Lab stack says Mongoose 8, whose MongoDB driver 6.x has critical advisories (GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm) with no fixed 8.x release | HW3 and HW1 servers use Mongoose 9.13 (driver 7.9+); the EX server is still on 8 (see AUD-18) |
 
 ## 3. Incident log (observed)
 
@@ -101,7 +101,7 @@ Tool for all entries: Claude (chat assistant).
 | AUD-15 | HW2 runner + patch tool | Approved patches for the same file ran in parallel; each read the old file and the last write won (lost update) | High | `7d3c210` (serialized write queue + test) | Fixed |
 | AUD-16 | HW2 runner | After a second approval pause the run crashed with `Tool results are missing for tool calls …` | High | `2e77386` (`result.responseMessages` + 3-round regression test) | Fixed |
 | AUD-17 | HW2 demo instructions | Said `npm run sandbox` keeps running; it copies the fixture and exits (`npm run serve` is the server) | Low | corrected in the next message, before the commands were used | Fixed |
-| AUD-18 | HW3 commit 1 | Shipped the server with Mongoose 8 without running `npm audit`; `npm ci` then reported 2 critical advisories in its MongoDB driver | High | Mongoose 9 before commit 1 was made; `npm audit` gate in `ci.yml` | Fixed (HW3); HW1/EX open |
+| AUD-18 | HW3 commit 1 | Shipped the server with Mongoose 8 without running `npm audit`; `npm ci` then reported 2 critical advisories in its MongoDB driver | High | Mongoose 9 before commit 1 was made; `npm audit` gate in `ci.yml`; HW1 server upgraded too | Fixed (HW3, HW1); EX open |
 | AUD-19 | HW3 disk check | A PowerShell command printed two different tables in one pipeline, so the second table (node_modules sizes) came out as empty rows | Low | re-issued with `Format-Table` | Fixed |
 | AUD-20 | HW3 Render check | Put the URLs and the expected result on one line; the description was copied into the address bar and the API answered 404 | Low | URLs re-sent alone in code blocks | Fixed |
 | AUD-21 | HW3 client `realtime.ts` | The shared Pusher socket closed as soon as its subscriber count hit 0; React StrictMode's unmount/remount aborted it mid-handshake ("WebSocket is closed before the connection is established") | Medium | `e11e8e7` (1 s grace period before closing) | Fixed |
@@ -255,7 +255,8 @@ Tool for all entries: Claude (chat assistant).
    `mongodb+srv://` connection) and GHSA-77w5-j825-v4qm are fixed only in driver 7.8/7.9, which needs Mongoose 9.
 4. **Verified fix:** `mongoose ^9.13.6` (typecheck, 18/18 tests and an HTTP smoke test unchanged), `npm audit`
    0 on the user's machine, and `npm audit --audit-level=high --omit=dev` added to both `ci.yml` jobs.
-   HW1 and the exercises still use Mongoose 8 and carry the same advisory.
+   The HW1 server was then upgraded the same way (`npm audit` 0, `{ new: true }` → `returnDocument: 'after'`);
+   the exercises (`Exercises/server`) still use Mongoose 8.
 
 ### AUD-21 – Pusher socket aborted by StrictMode remounts
 1. **Prompt:** "Share one Pusher connection between the tracker and the reactions hooks."

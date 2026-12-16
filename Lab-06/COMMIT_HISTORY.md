@@ -142,7 +142,7 @@ Notes:
 | 11 | `a05f523` | ci(lab6-hw3): add ci.yml running server streak tests and client typecheck, lint, Vitest and Playwright E2E |
 | 12 | `e11e8e7` | fix(lab6-hw3): defer closing the shared Pusher socket so StrictMode remounts reuse it instead of aborting the handshake |
 | 13 | `3426371` | fix(lab6-hw3): reload fan reactions on focus and reconnect so a failed first load does not leave a stale error |
-| 14 | *(this commit)* | docs(lab6-hw3): add Homework 3 readme and record tasks, commits, slide drift and audit entries |
+| 14 | `57bef52` | docs(lab6-hw3): add Homework 3 readme and record tasks, commits, slide drift and audit entries |
 
 Notes:
 - Commit 1 was first prepared with Mongoose 8; `npm ci` reported 2 critical advisories in the MongoDB driver, so
