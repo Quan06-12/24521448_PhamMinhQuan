@@ -22,7 +22,7 @@ postsRouter.post('/', verifyFirebaseToken, async (req, res) => {
   const { caption, mediaUrl } = CreatePostSchema.parse(req.body);
   const user = currentUser(req);
 
-  if (!isOwnedMediaUrl(mediaUrl, user.uid)) {
+  if (!isOwnedMediaUrl(mediaUrl, user.uid, 'post')) {
     throw new HttpError(400, 'mediaUrl must be an image you uploaded through /api/v2/media/sign');
   }
 
