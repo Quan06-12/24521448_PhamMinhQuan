@@ -6,26 +6,46 @@ import { StoriesCarousel } from './components/StoriesCarousel';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
 import { useStories } from './hooks/useStories';
-import { publishEvidence } from './lib/api';
+import { publishEvidence, publishStory, setVerified } from './lib/api';
 import { firebaseReady } from './lib/firebase';
+import type { Post } from './types/post';
 import './styles/global.css';
 
-// HW1: incident Stories carousel, signed direct upload form, live evidence feed.
+// HW1: incident Stories carousel, signed direct upload form (post or story), live evidence feed
+// with server-backed Verify Evidence.
 export default function App() {
   const { user, loading, signIn, signUp, signOut } = useAuth();
-  const { posts, status, error, addPost } = useSocialFeed(user?.uid ?? null);
+  const viewerUid = user?.uid ?? null;
+  const { posts, status, error, addPost, setVerifyState } = useSocialFeed(viewerUid);
   const stories = useStories();
   const [authOpen, setAuthOpen] = useState(false);
 
-  // Sign -> direct Cloudinary upload -> POST /api/v2/posts, then show the post at once.
-  // The same post arrives again over Pusher and is dropped by the _id dedupe in mergePost.
-  async function submitEvidence(
+  // Sign -> direct Cloudinary upload -> POST /api/v2/posts or /stories, then show it at once.
+  // The same document arrives again over Pusher and is dropped by the _id dedupe.
+  async function submitUpload(
     input: EvidenceSubmission,
     onProgress: (percent: number) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    const post = await publishEvidence(input, onProgress, signal);
-    addPost(post);
+    if (input.target === 'story') {
+      stories.addStory(await publishStory({ label: input.text, file: input.file }, onProgress, signal));
+      return;
+    }
+    addPost(await publishEvidence({ caption: input.text, file: input.file }, onProgress, signal));
+  }
+
+  // Optimistic Verify: flip at once, then apply the server's numbers, or roll back and rethrow
+  // so the card can show the reason (401 / 403 / 404).
+  async function verify(post: Post, next: boolean): Promise<void> {
+    const before = { verifiedByMe: post.verifiedByMe, verifyCount: post.verifyCount };
+    setVerifyState(post._id, next, post.verifyCount + (next ? 1 : -1));
+    try {
+      const result = await setVerified(post._id, next);
+      setVerifyState(result._id, result.verifiedByMe, result.verifyCount);
+    } catch (err) {
+      setVerifyState(post._id, before.verifiedByMe, before.verifyCount);
+      throw err;
+    }
   }
 
   return (
@@ -74,10 +94,10 @@ export default function App() {
 
         <div className="layout__grid">
           <aside className="layout__side">
-            <EvidenceUploadForm signedIn={Boolean(user)} onSubmit={submitEvidence} />
+            <EvidenceUploadForm signedIn={Boolean(user)} onSubmit={submitUpload} />
           </aside>
           <div className="layout__main">
-            <PostStream posts={posts} status={status} error={error} />
+            <PostStream posts={posts} status={status} error={error} viewerUid={viewerUid} onVerify={verify} />
           </div>
         </div>
       </main>

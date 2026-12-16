@@ -6,11 +6,12 @@ interface PostStreamProps {
   posts: Post[];
   status: FeedStatus;
   error: string | null;
+  viewerUid: string | null;
+  onVerify: (post: Post, next: boolean) => Promise<void>;
 }
 
-// Post stream (Sprint 1). Stable key={post._id} on the mapped element fixes the legacy
-// missing-key warning (p.23); the key belongs here, not inside the card component.
-export function PostStream({ posts, status, error }: PostStreamProps) {
+// Post stream. Stable key={post._id} on the mapped element (not inside the card component).
+export function PostStream({ posts, status, error, viewerUid, onVerify }: PostStreamProps) {
   return (
     <section className="post-stream" aria-labelledby="stream-title" aria-busy={status === 'loading'}>
       <h2 id="stream-title" className="section-title">
@@ -30,7 +31,7 @@ export function PostStream({ posts, status, error }: PostStreamProps) {
       <ul className="post-list">
         {posts.map((post) => (
           <li key={post._id}>
-            <EvidencePostCard post={post} />
+            <EvidencePostCard post={post} viewerUid={viewerUid} onVerify={onVerify} />
           </li>
         ))}
       </ul>

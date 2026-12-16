@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ALLOWED_TYPES, checkFile } from '../lib/uploadGuard';
 import { NewPostSchema } from '../types/post';
+import { NewStorySchema } from '../types/story';
+import '../styles/upload.css';
+
+export type UploadTarget = 'post' | 'story';
 
 export interface EvidenceSubmission {
-  caption: string;
+  target: UploadTarget;
+  text: string; // caption for a post, label for a story
   file: File;
 }
 
@@ -13,15 +18,22 @@ interface EvidenceUploadFormProps {
   onSubmit: (input: EvidenceSubmission, onProgress: (percent: number) => void, signal: AbortSignal) => Promise<void>;
 }
 
-// Ex 0.2 + Sprint 2: native browser FormData, labelled inputs via useId, one form onSubmit,
-// live upload progress (<progress> + aria-live) and a cancel button wired to AbortController.
+const COPY: Record<UploadTarget, { text: string; max: number; submit: string; done: string }> = {
+  post: { text: 'Caption', max: 500, submit: 'Post evidence', done: 'Evidence posted' },
+  story: { text: 'Story label', max: 80, submit: 'Publish story', done: 'Story published (visible for 24 hours)' },
+};
+
+// Native browser FormData, labelled inputs via useId, one form onSubmit, live upload progress
+// (<progress> + aria-live), cancel via AbortController. HW1: the same pipeline publishes either
+// a feed post or a 24-hour incident story (radio group in a <fieldset> with a <legend>).
 export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormProps) {
   const id = useId();
-  const captionId = `${id}-caption`;
+  const textId = `${id}-text`;
   const fileId = `${id}-file`;
   const hintId = `${id}-hint`;
   const progressId = `${id}-progress`;
 
+  const [target, setTarget] = useState<UploadTarget>('post');
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,9 +64,23 @@ export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormPro
     replacePreview(file && !problem ? URL.createObjectURL(file) : null);
   }
 
+  // Zod check of the text field for the selected target (server limits: 500 / 80).
+  function parseText(raw: FormDataEntryValue | null): { ok: true; text: string } | { ok: false; message: string } {
+    if (target === 'post') {
+      const parsed = NewPostSchema.safeParse({ caption: raw });
+      return parsed.success
+        ? { ok: true, text: parsed.data.caption }
+        : { ok: false, message: parsed.error.issues[0]?.message ?? 'Invalid caption' };
+    }
+    const parsed = NewStorySchema.safeParse({ label: raw });
+    return parsed.success
+      ? { ok: true, text: parsed.data.label }
+      : { ok: false, message: parsed.error.issues[0]?.message ?? 'Invalid label' };
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
+    const form = event.currentTarget; // captured before any await
     const data = new FormData(form);
 
     const file = data.get('media');
@@ -62,8 +88,8 @@ export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormPro
     const fileProblem = checkFile(file);
     if (fileProblem) return setError(fileProblem);
 
-    const parsed = NewPostSchema.safeParse({ caption: data.get('caption') });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Invalid caption');
+    const text = parseText(data.get('text'));
+    if (!text.ok) return setError(text.message);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -73,16 +99,16 @@ export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormPro
     setStatus('Requesting upload signature…');
     try {
       await onSubmit(
-        { caption: parsed.data.caption, file },
+        { target, text: text.text, file },
         (percent) => {
           setProgress(percent);
-          setStatus(percent < 100 ? `Uploading ${percent}%` : 'Saving post…');
+          setStatus(percent < 100 ? `Uploading ${percent}%` : 'Saving…');
         },
         controller.signal,
       );
       form.reset();
       replacePreview(null);
-      setStatus('Evidence posted');
+      setStatus(COPY[target].done);
     } catch (err) {
       setStatus('');
       if (err instanceof DOMException && err.name === 'AbortError') setError('Upload cancelled');
@@ -92,6 +118,8 @@ export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormPro
       setBusy(false);
     }
   }
+
+  const copy = COPY[target];
 
   return (
     <section className="upload" aria-labelledby={`${id}-title`}>
@@ -103,9 +131,33 @@ export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormPro
 
       <form className="upload-form" onSubmit={handleSubmit} noValidate>
         <fieldset disabled={!signedIn || busy}>
+          <fieldset className="target-options">
+            <legend>Publish as</legend>
+            <label>
+              <input
+                type="radio"
+                name="target"
+                value="post"
+                checked={target === 'post'}
+                onChange={() => setTarget('post')}
+              />
+              Feed post
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="target"
+                value="story"
+                checked={target === 'story'}
+                onChange={() => setTarget('story')}
+              />
+              Story (24 h)
+            </label>
+          </fieldset>
+
           <div className="field">
-            <label htmlFor={captionId}>Caption</label>
-            <textarea id={captionId} name="caption" rows={3} maxLength={500} />
+            <label htmlFor={textId}>{copy.text}</label>
+            <textarea id={textId} name="text" rows={target === 'post' ? 3 : 1} maxLength={copy.max} />
           </div>
 
           <div className="field">
@@ -125,7 +177,7 @@ export function EvidenceUploadForm({ signedIn, onSubmit }: EvidenceUploadFormPro
 
           {previewUrl && <img className="upload-preview" src={previewUrl} alt="Selected image preview" />}
 
-          <button type="submit">{busy ? 'Uploading…' : 'Post evidence'}</button>
+          <button type="submit">{busy ? 'Uploading…' : copy.submit}</button>
         </fieldset>
       </form>
 

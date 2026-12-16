@@ -1,33 +1,53 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Post } from '../types/post';
 
-// Strict props contract for a feed card (Sprint 1: typed PostProps).
+// Strict props contract for a feed card.
 export interface PostProps {
   post: Post;
+  viewerUid: string | null;
+  // Optimistic verify in the parent; rejects (after rolling back) when the server says no.
+  onVerify: (post: Post, next: boolean) => Promise<void>;
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
-// Ex 0.2 / Sprint 1: every action is a semantic <button> with aria-pressed + aria-label,
-// replacing the legacy clickable <div className="post__option"> and console.log in JSX.
-export function EvidencePostCard({ post }: PostProps) {
+// Every action is a semantic <button> with aria-pressed + aria-label. HW1: Verify is stored on
+// the server (count shared live over Pusher); Like stays a local UI toggle.
+export function EvidencePostCard({ post, viewerUid, onVerify }: PostProps) {
+  const noteId = useId();
   const [liked, setLiked] = useState(false);
-  const [verified, setVerified] = useState(false);
-  const [shareNote, setShareNote] = useState('');
+  const [pending, setPending] = useState(false);
+  const [note, setNote] = useState('');
+
+  const ownPost = viewerUid !== null && viewerUid === post.authorUid;
+  const verifyBlockedReason = !viewerUid ? 'Sign in to verify' : ownPost ? 'You cannot verify your own evidence' : '';
+  const count = post.verifyCount;
 
   async function share() {
     const data = { title: `Evidence by ${post.username}`, text: post.caption, url: post.mediaUrl };
     try {
       if (navigator.share) {
         await navigator.share(data);
-        setShareNote('Shared');
+        setNote('Shared');
       } else {
         await navigator.clipboard.writeText(post.mediaUrl);
-        setShareNote('Link copied');
+        setNote('Link copied');
       }
     } catch {
       // User closed the share sheet or clipboard is blocked: nothing to undo.
-      setShareNote('');
+      setNote('');
+    }
+  }
+
+  async function toggleVerify() {
+    setPending(true);
+    setNote('');
+    try {
+      await onVerify(post, !post.verifiedByMe);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : 'Could not update verification');
+    } finally {
+      setPending(false);
     }
   }
 
@@ -61,17 +81,19 @@ export function EvidencePostCard({ post }: PostProps) {
         </button>
         <button
           type="button"
-          aria-pressed={verified}
-          aria-label={verified ? 'Remove verification' : 'Verify evidence'}
-          onClick={() => setVerified((v) => !v)}
+          aria-pressed={post.verifiedByMe}
+          aria-label={`${post.verifiedByMe ? 'Remove my verification' : 'Verify evidence'} (${count} ${count === 1 ? 'verification' : 'verifications'})`}
+          aria-describedby={verifyBlockedReason ? noteId : undefined}
+          disabled={Boolean(verifyBlockedReason) || pending}
+          onClick={() => void toggleVerify()}
         >
-          {verified ? '✔ Verified' : 'Verify'}
+          {post.verifiedByMe ? '✔ Verified' : 'Verify'} · {count}
         </button>
         <button type="button" aria-label="Share evidence" onClick={share}>
           Share
         </button>
-        <span className="evidence-card__note" aria-live="polite">
-          {shareNote}
+        <span id={noteId} className="evidence-card__note" aria-live="polite">
+          {note || verifyBlockedReason}
         </span>
       </div>
     </article>
