@@ -23,7 +23,7 @@ export function ReactionStories({ reactions, matches, team, now, status }: React
         Fan reactions <span className="muted">(stories last 24 h)</span>
       </h2>
       {status === 'loading' && <p className="muted">Loading reactions…</p>}
-      {status === 'error' && <p className="form-error">Could not load reactions.</p>}
+      {status === 'error' && <p className="form-error">Could not load earlier reactions; new ones still appear live.</p>}
       {status === 'ready' && reactions.length === 0 && <p className="muted">No reactions yet. Be the first {team} fan to vent.</p>}
       {reactions.length > 0 && (
         <ul className="reactions" tabIndex={0} aria-label="Fan reaction stories, newest first" data-testid="reactions">
