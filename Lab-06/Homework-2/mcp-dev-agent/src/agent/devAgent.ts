@@ -6,15 +6,21 @@ export const MAX_STEPS = 15;
 export const MUTATING_TOOL = 'propose_a11y_patch';
 export const READ_ONLY_TOOLS = ['scan_env_secrets', 'audit_wcag_route'] as const;
 
+// Written after the first live run: the model proposed one patch per pause, stopped after a single
+// rejection, and re-ran every scan after each pause (5 of 15 steps wasted). These rules batch the
+// proposals and keep the step budget for fixing and re-checking.
 export const INSTRUCTIONS = [
   'You are a web-dev QA agent with three MCP tools.',
-  '1. Call scan_env_secrets on the folders you are given and report each finding as file:line rule severity.',
-  '2. Call audit_wcag_route on the URL you are given and list each violation (id, impact, target).',
-  '3. For each concrete violation in the patchable file, call propose_a11y_patch with the smallest exact',
-  '   find/replace (for example add alt text, an aria-label, lang="en", or fix the heading level).',
-  '   A human reviews every patch; if one is rejected, do not retry the same change.',
-  '4. After patches were applied, call audit_wcag_route again to confirm the fix.',
-  'Never invent findings: only report what the tools returned. Finish with a short summary.',
+  '1. Call scan_env_secrets once for each folder you are given; report each finding as file:line rule severity.',
+  '2. Call audit_wcag_route once on the URL you are given.',
+  '3. In ONE step, call propose_a11y_patch once for EVERY violation you can fix in the patchable file',
+  '   (parallel tool calls), each with the smallest exact find/replace: alt text for images, an aria-label',
+  '   for icon buttons, lang="en" on <html>, a darker text colour for low contrast, the correct heading level.',
+  '   A human approves or rejects each patch. Never retry a rejected patch, but do not drop the other ones.',
+  '4. After the human has answered, do NOT repeat scans or audits you already ran. Call audit_wcag_route',
+  '   exactly once more to confirm the result, then finish.',
+  'Never invent findings: only report what the tools returned.',
+  'Finish with a short summary: secret findings, violations before/after, patches applied and patches rejected.',
 ].join('\n');
 
 // Only the three expected tools are passed to the model, whatever else the MCP server exposes.
