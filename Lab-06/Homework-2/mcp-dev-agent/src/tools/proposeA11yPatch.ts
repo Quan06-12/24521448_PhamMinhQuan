@@ -26,6 +26,20 @@ export interface PatchPlan {
   diff: string; // unified diff, shown to the reviewer before approval
 }
 
+// When "find" matches nothing (often because the model copied the browser-serialised HTML from the
+// audit, e.g. <img ...> instead of the source <img ... />), show the source lines that start with the
+// same tag so the next proposal can use the exact text. Read-only, at most 3 lines from the patch root.
+function similarLines(source: string, find: string): string {
+  const tag = /<\/?[a-zA-Z][\w-]*/.exec(find)?.[0] ?? find.trim().split(/\s+/)[0] ?? '';
+  if (!tag) return '';
+  const hits = source
+    .split(/\r?\n/)
+    .map((text, i) => ({ text: text.trim(), line: i + 1 }))
+    .filter((l) => l.text.includes(tag))
+    .slice(0, 3);
+  return hits.length ? `. Source lines with "${tag}": ${hits.map((h) => `L${h.line}: ${h.text}`).join(' | ')}` : '';
+}
+
 // Pure planning step: validates the request and builds the unified diff without writing anything.
 // Used by the tool and by the agent runner to show the diff on the approval prompt.
 export async function planA11yPatch(patchRoot: string, input: PatchInput): Promise<PatchPlan> {
@@ -36,7 +50,9 @@ export async function planA11yPatch(patchRoot: string, input: PatchInput): Promi
 
   const before = await readFile(absolute, 'utf8');
   const count = before.split(input.find).length - 1;
-  if (count !== 1) throw new Error(`Refused: "find" must match exactly once (matched ${count} times)`);
+  if (count !== 1) {
+    throw new Error(`Refused: "find" must match exactly once (matched ${count} times)${count === 0 ? similarLines(before, input.find) : ''}`);
+  }
 
   const after = before.replace(input.find, () => input.replace); // function form: no $& / $1 surprises
   const file = toPosix(path.relative(patchRoot, absolute));
@@ -44,12 +60,25 @@ export async function planA11yPatch(patchRoot: string, input: PatchInput): Promi
   return { absolute, file, before, after, diff };
 }
 
-// Tool 3 core (MUTATING): re-plans against the current file (it may have changed since the
-// proposal was shown), then writes. Reached only after the agent's user-approval gate.
-export async function applyA11yPatch(patchRoot: string, input: PatchInput): Promise<{ file: string; diff: string }> {
-  const plan = await planA11yPatch(patchRoot, input);
-  await writeFile(plan.absolute, plan.after, 'utf8');
-  return { file: plan.file, diff: plan.diff };
+// The AI SDK runs approved tool calls in parallel. Two patches to the same file would both read the
+// old content and the second write would silently drop the first (lost update, seen in the first
+// live run). Every write therefore goes through one queue: read -> plan -> write, one at a time.
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function serialized<T>(task: () => Promise<T>): Promise<T> {
+  const run = writeQueue.then(task, task);
+  writeQueue = run.catch(() => undefined);
+  return run;
+}
+
+// Tool 3 core (MUTATING): re-plans against the current file inside the queue (it may have changed
+// since the proposal was shown), then writes. Reached only after the agent's user-approval gate.
+export function applyA11yPatch(patchRoot: string, input: PatchInput): Promise<{ file: string; diff: string }> {
+  return serialized(async () => {
+    const plan = await planA11yPatch(patchRoot, input);
+    await writeFile(plan.absolute, plan.after, 'utf8');
+    return { file: plan.file, diff: plan.diff };
+  });
 }
 
 // MCP registration (Tool 3, MUTATING). readOnlyHint false + destructiveHint true tell every MCP client

@@ -35,6 +35,20 @@ describe('propose_a11y_patch', () => {
     await expect(planA11yPatch(root, { ...input, find: '<button></button>' })).rejects.toThrow(/matched 2 times/);
   });
 
+  it('applies parallel patches to the same file one after another (no lost update)', async () => {
+    await Promise.all([
+      applyA11yPatch(root, input),
+      applyA11yPatch(root, { file: 'index.html', find: '<html>', replace: '<html lang="en">', reason: 'html-has-lang' }),
+    ]);
+    const after = await readFile(path.join(root, 'index.html'), 'utf8');
+    expect(after).toContain('alt="Evidence photo"');
+    expect(after).toContain('<html lang="en">');
+  });
+
+  it('shows the exact source lines when "find" matches nothing', async () => {
+    await expect(planA11yPatch(root, { ...input, find: '<img src="a.png" />' })).rejects.toThrow(/matched 0 times.*L3: <img src="a.png">/);
+  });
+
   it('treats $ patterns in the replacement literally', async () => {
     await applyA11yPatch(root, { ...input, replace: '<img src="a.png" alt="$& cost">' });
     expect(await readFile(path.join(root, 'index.html'), 'utf8')).toContain('alt="$& cost"');
